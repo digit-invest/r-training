@@ -1,0 +1,73 @@
+# Programme détaillé de la formation R
+
+Trois paliers d'une semaine chacun (5 jours, environ 6 h par jour : 3 h le matin, 3 h l'après-midi).
+Chaque journée alterne **cours** (environ 40 %) et **pratique** (environ 60 %).
+Les exemples s'appuient sur des données simulées de santé publique et d'épidémiologie (voir [`donnees/`](donnees/)).
+
+| Palier | Public cible | Prérequis | À la fin de la semaine, le participant sait… |
+|---|---|---|---|
+| 1. Initiation | Étudiants, chercheurs, professionnels qui n'ont jamais programmé | Aucun, à part des bases de statistique descriptive | importer un fichier, le manipuler, le décrire, le représenter et faire des tests simples |
+| 2. Intermédiaire | Utilisateurs réguliers de R qui veulent conduire une analyse complète | Palier 1 ou expérience équivalente | nettoyer des données réelles, écrire ses fonctions, ajuster des modèles de régression et de survie, produire un rapport reproductible |
+| 3. Expert | Analystes, biostatisticiens, data scientists | Palier 2 ou expérience équivalente | comprendre le fonctionnement interne de R, optimiser, créer un package testé, ajuster des modèles avancés et mettre une application en production |
+
+---
+
+## Palier 1 — Initiation (semaine 1)
+
+**Objectif général** : devenir autonome pour une analyse descriptive simple dans RStudio.
+
+| Jour | Matin (cours + démonstration) | Après-midi (pratique) | Supports |
+|---|---|---|---|
+| **J1** Premiers pas | Pourquoi R en santé publique ; installation de R et RStudio ; interface ; projets RStudio ; la console et les scripts ; objets et affectation ; types (numérique, caractère, logique) ; opérateurs ; fonctions et arguments ; obtenir de l'aide | Calculs d'indicateurs (IMC, taux d'incidence) ; vecteurs ; premières fonctions de base | [Cours J1](palier-1-initiation/cours/J1-premiers-pas.qmd) · [Exercices J1](palier-1-initiation/exercices/J1-exercices.md) |
+| **J2** Structures et import | Vecteurs, facteurs, listes, data frames ; indexation `[ ]`, `$` ; valeurs manquantes `NA` ; packages ; importer un CSV avec `readr` ; explorer : `str()`, `summary()`, `head()` | Import et exploration de la cohorte `patients.csv` | [Cours J2](palier-1-initiation/cours/J2-structures-import.qmd) · [Exercices J2](palier-1-initiation/exercices/J2-exercices.md) |
+| **J3** Manipuler avec dplyr | Le *tidyverse* ; le pipe `|>` ; `filter()`, `select()`, `mutate()`, `arrange()`, `summarise()`, `group_by()`, `count()` ; `case_when()` | Construire des indicateurs par région, par sexe et par tranche d'âge | [Cours J3](palier-1-initiation/cours/J3-dplyr.qmd) · [Exercices J3](palier-1-initiation/exercices/J3-exercices.md) |
+| **J4** Visualiser avec ggplot2 | Grammaire des graphiques ; histogrammes, boîtes à moustaches, barres, nuages de points, courbes ; facettes ; thèmes et titres ; exporter avec `ggsave()` | Graphiques de la cohorte ; courbe de surveillance de la grippe | [Cours J4](palier-1-initiation/cours/J4-ggplot2.qmd) · [Exercices J4](palier-1-initiation/exercices/J4-exercices.md) |
+| **J5** Décrire et tester | Statistiques descriptives ; tableaux de contingence ; intervalles de confiance ; test t, Wilcoxon, χ², Fisher, corrélation ; bien lire une p-value | **Projet** : rapport descriptif de la cohorte ; **quiz** de fin de semaine | [Cours J5](palier-1-initiation/cours/J5-statistiques.qmd) · [Projet](palier-1-initiation/projet/projet-initiation.md) · [Quiz](palier-1-initiation/quiz/quiz-initiation.md) |
+
+**Évaluation** : quiz (20 questions, seuil de réussite 70 %) et projet rendu sous forme de script commenté.
+
+---
+
+## Palier 2 — Intermédiaire (semaine 2)
+
+**Objectif général** : mener une analyse épidémiologique complète, du fichier brut au rapport.
+
+| Jour | Matin (cours + démonstration) | Après-midi (pratique) | Supports |
+|---|---|---|---|
+| **J1** Nettoyer et restructurer | Données « tidy » ; `pivot_longer()` / `pivot_wider()` ; jointures ; recodage de chaînes avec `stringr` ; dates et heures avec `lubridate` ; détecter les valeurs aberrantes | Nettoyage de la liste linéaire `epidemie_gastro.csv` ; passage au format long de l'essai `essai_hta.csv` | [Cours J1](palier-2-intermediaire/cours/J1-nettoyage.qmd) · [Exercices J1](palier-2-intermediaire/exercices/J1-exercices.md) |
+| **J2** Programmer | Écrire des fonctions ; conditions `if` / `else` ; boucles `for` ; programmation fonctionnelle avec `purrr::map()` ; messages d'erreur et vérifications avec `stopifnot()` | Fonctions d'indicateurs épidémiologiques (taux, IC, RR, OR) | [Cours J2](palier-2-intermediaire/cours/J2-programmation.qmd) · [Exercices J2](palier-2-intermediaire/exercices/J2-exercices.md) |
+| **J3** Modèles de régression | Régression linéaire ; régression logistique ; variables catégorielles et interactions ; diagnostic ; odds ratios et IC ; `broom` | Facteurs associés à la pression artérielle et au diabète | [Cours J3](palier-2-intermediaire/cours/J3-regression.qmd) · [Exercices J3](palier-2-intermediaire/exercices/J3-exercices.md) |
+| **J4** Méthodes épidémiologiques | Incidence, prévalence, taux standardisés ; courbe épidémique ; investigation d'épidémie (RR par aliment) ; analyse de survie : Kaplan-Meier, log-rank, modèle de Cox | Survie de la cohorte ; analyse de l'épidémie de gastro-entérite | [Cours J4](palier-2-intermediaire/cours/J4-epidemiologie.qmd) · [Exercices J4](palier-2-intermediaire/exercices/J4-exercices.md) |
+| **J5** Rapports reproductibles | Quarto / R Markdown ; blocs de code et options ; tableaux avec `knitr::kable()` ; paramètres ; bonnes pratiques d'organisation de projet | **Projet** : rapport d'investigation d'épidémie ; **quiz** | [Cours J5](palier-2-intermediaire/cours/J5-rapports.qmd) · [Projet](palier-2-intermediaire/projet/projet-intermediaire.md) · [Quiz](palier-2-intermediaire/quiz/quiz-intermediaire.md) |
+
+**Évaluation** : quiz (20 questions, seuil 70 %) et rapport Quarto reproductible.
+
+---
+
+## Palier 3 — Expert (semaine 3)
+
+**Objectif général** : écrire du code R robuste, rapide et partageable, et maîtriser des modèles avancés.
+
+| Jour | Matin (cours + démonstration) | Après-midi (pratique) | Supports |
+|---|---|---|---|
+| **J1** R en profondeur | Environnements et portée ; fermetures (*closures*) ; évaluation paresseuse ; programmation avec le *tidyverse* (`{{ }}`, `.data`, `!!`) ; systèmes objets S3 et R6 | Classe S3 `indicateur` avec méthodes `print()` et `summary()` ; fonctions dplyr réutilisables | [Cours J1](palier-3-expert/cours/J1-r-avance.qmd) · [Exercices J1](palier-3-expert/exercices/J1-exercices.md) |
+| **J2** Performance | Mesurer (`bench`, `Rprof`) ; vectorisation ; pré-allocation ; `data.table` ; calcul parallèle ; introduction à Rcpp | Accélérer un bootstrap et une agrégation de surveillance | [Cours J2](palier-3-expert/cours/J2-performance.qmd) · [Exercices J2](palier-3-expert/exercices/J2-exercices.md) |
+| **J3** Créer un package | Structure d'un package ; `usethis` et `devtools` ; documentation `roxygen2` ; tests `testthat` ; vérification `R CMD check` ; intégration continue avec GitHub Actions ; `renv` | Construire le package `episurv` (indicateurs épidémiologiques) | [Cours J3](palier-3-expert/cours/J3-package.qmd) · [Exercices J3](palier-3-expert/exercices/J3-exercices.md) |
+| **J4** Modèles avancés | Régression de Poisson et binomiale négative pour des comptages ; modèles mixtes (`lme4`) ; modèles additifs (`mgcv`) ; bootstrap et validation croisée ; pondération par score de propension | Modélisation de la grippe ; analyse longitudinale de l'essai multicentrique ; effet causal du tabac | [Cours J4](palier-3-expert/cours/J4-modeles-avances.qmd) · [Exercices J4](palier-3-expert/exercices/J4-exercices.md) |
+| **J5** Mise en production | Applications Shiny (réactivité, modules) ; pipelines reproductibles avec `targets` ; journalisation ; déploiement | **Projet** : tableau de bord de surveillance + package testé ; **quiz** | [Cours J5](palier-3-expert/cours/J5-production.qmd) · [Projet](palier-3-expert/projet/projet-expert.md) · [Quiz](palier-3-expert/quiz/quiz-expert.md) |
+
+**Évaluation** : quiz (20 questions, seuil 70 %) et projet (package qui passe `R CMD check` + application Shiny).
+
+---
+
+## Organisation pédagogique
+
+- **Supports de cours** : fichiers Quarto (`.qmd`) qui peuvent être rendus en diapositives (`quarto render --to revealjs`) ou en page HTML.
+- **Exercices** : un fichier d'énoncés par jour, de difficulté croissante (★ à ★★★).
+- **Corrigés** : un script R exécutable par jour, dans `corriges/`. Tous les corrigés sont testés automatiquement.
+- **Projets** : un projet de synthèse par palier, avec grille d'évaluation et corrigé.
+- **Quiz** : 20 questions à choix multiples par palier, réponses commentées repliables.
+
+## Logiciels
+
+R ≥ 4.3, RStudio (ou Positron), Quarto. Packages : voir [`installation.R`](installation.R).

@@ -1,0 +1,15 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+*_files/
+*.html
+!palier-*/**/www/*.html
+/.quarto/
+resultats/
+figures/
+_targets/
+renv/library/
+*.Rcheck/
+*.tar.gz
