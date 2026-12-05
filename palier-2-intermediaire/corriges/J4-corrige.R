@@ -1,0 +1,119 @@
+# J4 — Corrigé : méthodes épidémiologiques
+# Palier 2 · Intermédiaire
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(lubridate)
+library(survival)
+library(broom)
+
+# Exercice 1 ------------------------------------------------------------------
+grippe  <- read_csv(here::here("donnees", "surveillance_grippe.csv"), show_col_types = FALSE)
+regions <- read_csv(here::here("donnees", "regions.csv"), show_col_types = FALSE)
+grippe |>
+  filter(saison == "2024-2025") |>
+  group_by(region) |>
+  summarise(cas = sum(cas), population = first(population)) |>
+  mutate(ta_100000 = cas / population * 1e5) |>
+  left_join(regions |> select(region, part_plus_65ans), by = "region")
+# Les régions n'ont pas la même structure d'âge (part des 65 ans et plus).
+# Si le risque diffère selon l'âge, les taux bruts mélangent effet « région »
+# et effet « structure d'âge » : il faut standardiser.
+
+# Exercice 2 ------------------------------------------------------------------
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE) |>
+  mutate(classe_age = cut(age, c(0, 45, 65, 75, Inf), right = FALSE,
+                          labels = c("<45", "45-64", "65-74", "75+")),
+         pa = delai_suivi_jours / 365.25)
+
+strates <- patients |>
+  group_by(region, classe_age) |>
+  summarise(evt = sum(evenement_cv), pa = sum(pa), .groups = "drop")
+
+reference <- patients |>
+  group_by(classe_age) |>
+  summarise(pa_ref = sum(pa)) |>
+  mutate(poids = pa_ref / sum(pa_ref))
+
+standard <- strates |>
+  left_join(reference, by = "classe_age") |>
+  group_by(region) |>
+  summarise(taux_brut = 1000 * sum(evt) / sum(pa),
+            taux_standardise = 1000 * sum(evt / pa * poids)) |>
+  mutate(rang_brut = rank(-taux_brut), rang_std = rank(-taux_standardise))
+standard
+
+# Exercice 3 ------------------------------------------------------------------
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE) |>
+  mutate(debut = ymd_hm(date_heure_debut, tz = "Europe/Paris"),
+         incubation_h = as.numeric(difftime(debut, ymd_hm("2025-06-14 12:30",
+                                                          tz = "Europe/Paris"),
+                                            units = "hours")))
+epi |>
+  filter(malade == 1) |>
+  mutate(tranche = floor_date(debut, "4 hours")) |>
+  count(tranche) |>
+  ggplot(aes(tranche, n)) +
+  geom_col(fill = "firebrick") +
+  labs(x = "Début des symptômes (tranches de 4 h)", y = "Cas")
+
+epi |>
+  filter(malade == 1) |>
+  summarise(mediane = median(incubation_h), min = min(incubation_h),
+            max = max(incubation_h))
+
+risque_relatif <- function(a, b, c, d) {
+  rr <- (a / (a + b)) / (c / (c + d))
+  se <- sqrt(1 / a - 1 / (a + b) + 1 / c - 1 / (c + d))
+  data.frame(rr = rr, ic_bas = exp(log(rr) - 1.96 * se),
+             ic_haut = exp(log(rr) + 1.96 * se))
+}
+aliments <- c("salade_composee", "poulet_basquaise", "mousse_chocolat", "eau_robinet")
+epi |>
+  pivot_longer(all_of(aliments), names_to = "aliment", values_to = "expose") |>
+  group_by(aliment) |>
+  summarise(a = sum(expose == 1 & malade == 1), b = sum(expose == 1 & malade == 0),
+            c = sum(expose == 0 & malade == 1), d = sum(expose == 0 & malade == 0)) |>
+  rowwise() |>
+  mutate(ta_exp = a / (a + b), ta_non_exp = c / (c + d), risque_relatif(a, b, c, d)) |>
+  ungroup() |>
+  arrange(desc(rr))
+
+glm(malade ~ salade_composee + poulet_basquaise + mousse_chocolat + eau_robinet,
+    data = epi, family = binomial) |>
+  tidy(exponentiate = TRUE, conf.int = TRUE)
+
+# Exercice 4 ------------------------------------------------------------------
+km <- survfit(Surv(pa, evenement_cv) ~ 1, data = patients)
+summary(km, times = c(1, 3, 5))
+
+km_diab <- survfit(Surv(pa, evenement_cv) ~ diabete, data = patients)
+survdiff(Surv(pa, evenement_cv) ~ diabete, data = patients)
+
+tidy(km_diab) |>
+  ggplot(aes(time, estimate, colour = strata, fill = strata)) +
+  geom_step(linewidth = 1) +
+  geom_ribbon(aes(ymin = conf.low, ymax = conf.high), alpha = 0.15,
+              colour = NA, stat = "identity") +
+  labs(x = "Années de suivi", y = "Survie sans événement CV",
+       colour = NULL, fill = NULL) +
+  theme_minimal()
+
+# Exercice 5 ------------------------------------------------------------------
+patients <- patients |>
+  mutate(tabac = factor(tabac, levels = c("Jamais", "Ancien", "Actuel")),
+         activite_physique = factor(activite_physique,
+                                    levels = c("Faible", "Moderee", "Elevee")),
+         pas10 = pas / 10)
+cox <- coxph(Surv(pa, evenement_cv) ~ age + sexe + tabac + pas10 + diabete +
+               cholesterol + activite_physique, data = patients)
+tidy(cox, exponentiate = TRUE, conf.int = TRUE) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+cox.zph(cox)
+
+cox_brut <- coxph(Surv(pa, evenement_cv) ~ tabac, data = patients)
+exp(coef(cox_brut)["tabacActuel"])
+exp(coef(cox)["tabacActuel"])
+# Si les deux HR sont proches, l'âge, le sexe et les autres facteurs ne
+# confondent pas beaucoup l'association tabac / événement CV dans ces données.

@@ -1,0 +1,139 @@
+---
+title: "J4 — Visualiser avec ggplot2"
+subtitle: "Palier 1 · Initiation"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Comprendre la grammaire des graphiques
+- Choisir le bon graphique selon le type de variable
+- Personnaliser titres, couleurs, thèmes, facettes
+- Exporter un graphique
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(ggplot2)
+patients <- read_csv(here::here("donnees", "patients.csv"))
+grippe   <- read_csv(here::here("donnees", "surveillance_grippe.csv"))
+```
+
+## La grammaire des graphiques
+
+```r
+ggplot(data = <DONNÉES>, aes(x = <VAR>, y = <VAR>, colour = <VAR>)) +
+  <GEOM>() +
+  <AUTRES COUCHES>
+```
+
+- **data** : un data frame
+- **aes()** : associe des variables à des propriétés visuelles (position, couleur, taille…)
+- **geom** : la forme (points, barres, lignes…)
+- On ajoute les couches avec `+`
+
+## Quel graphique choisir ?
+
+| Variables | Graphique | geom |
+|---|---|---|
+| 1 quantitative | histogramme, densité | `geom_histogram()`, `geom_density()` |
+| 1 qualitative | barres | `geom_bar()` |
+| 1 quanti × 1 quali | boîtes à moustaches | `geom_boxplot()` |
+| 2 quantitatives | nuage de points | `geom_point()` |
+| évolution dans le temps | courbe | `geom_line()` |
+
+## Histogramme
+
+```{r}
+ggplot(patients, aes(x = age)) +
+  geom_histogram(binwidth = 5, fill = "steelblue", colour = "white")
+```
+
+## Barres
+
+```{r}
+ggplot(patients, aes(x = region, fill = sexe)) +
+  geom_bar(position = "dodge")
+```
+
+## Boîtes à moustaches
+
+```{r}
+ggplot(patients, aes(x = tabac, y = pas)) +
+  geom_boxplot() +
+  labs(x = "Statut tabagique", y = "PAS (mmHg)")
+```
+
+## Nuage de points
+
+```{r}
+#| warning: false
+ggplot(patients, aes(x = age, y = pas, colour = sexe)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", se = TRUE)
+```
+
+## Courbe épidémique de surveillance
+
+```{r}
+grippe_nat <- grippe |>
+  group_by(saison, annee, semaine) |>
+  summarise(cas = sum(cas), .groups = "drop") |>
+  mutate(rang = ifelse(semaine >= 40, semaine - 39, semaine + 13))
+
+ggplot(grippe_nat, aes(x = rang, y = cas, colour = saison)) +
+  geom_line(linewidth = 1) +
+  labs(x = "Semaines depuis la semaine 40", y = "Cas hebdomadaires")
+```
+
+## Facettes
+
+```{r}
+grippe |>
+  mutate(incidence = cas / population * 1e5,
+         rang = ifelse(semaine >= 40, semaine - 39, semaine + 13)) |>
+  ggplot(aes(x = rang, y = incidence, colour = saison)) +
+  geom_line() +
+  facet_wrap(~ region)
+```
+
+## Titres et thème
+
+```{r}
+ggplot(patients, aes(x = imc)) +
+  geom_density(fill = "darkorange", alpha = 0.5, na.rm = TRUE) +
+  geom_vline(xintercept = 30, linetype = "dashed") +
+  labs(title = "Distribution de l'IMC dans la cohorte",
+       subtitle = "Ligne pointillée : seuil d'obésité",
+       x = "IMC (kg/m²)", y = "Densité",
+       caption = "Source : données simulées") +
+  theme_minimal(base_size = 14)
+```
+
+## Couleurs
+
+- `scale_fill_brewer(palette = "Set2")`, `scale_colour_viridis_d()` : palettes lisibles et adaptées aux daltoniens
+- `scale_fill_manual(values = c(F = "#E69F00", H = "#56B4E9"))` : couleurs choisies
+
+## Exporter
+
+```{r}
+#| eval: false
+g <- ggplot(patients, aes(age)) + geom_histogram()
+ggsave("figures/histogramme_age.png", g, width = 8, height = 5, dpi = 300)
+```
+
+## Bonnes pratiques
+
+- Un message par graphique, écrit dans le titre
+- Axes titrés avec les unités
+- Éviter les camemberts et les graphiques en 3D
+- Indiquer la source
+
+**Exercices** : `exercices/J4-exercices.md`

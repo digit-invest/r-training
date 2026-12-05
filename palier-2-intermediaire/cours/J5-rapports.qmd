@@ -1,0 +1,140 @@
+---
+title: "J5 — Rapports reproductibles avec Quarto"
+subtitle: "Palier 2 · Intermédiaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Comprendre l'intérêt d'un rapport reproductible
+- Écrire un document Quarto : texte, code, tableaux, figures
+- Paramétrer un rapport
+- Organiser un projet d'analyse
+
+## Le problème
+
+Copier-coller des résultats de R vers Word :
+
+- erreurs de recopie
+- tout refaire quand les données changent
+- impossible de savoir quel code a produit quel chiffre
+
+**Solution** : un seul fichier qui contient le texte **et** le code qui produit les résultats.
+
+## Un document Quarto (`.qmd`)
+
+````markdown
+---
+title: "Rapport de surveillance"
+author: "Équipe épidémiologie"
+date: today
+format: html
+lang: fr
+---
+
+## Introduction
+
+Ce rapport décrit…
+
+```{{r}}
+#| label: import
+#| message: false
+library(dplyr)
+donnees <- readr::read_csv("donnees/patients.csv")
+```
+
+La cohorte compte `{{r}} nrow(donnees)` patients.
+````
+
+## Rendre le document
+
+- Bouton **Render** dans RStudio
+- En ligne de commande : `quarto render rapport.qmd`
+- Formats : `html`, `docx`, `pdf` (nécessite LaTeX : `quarto install tinytex`), `revealjs` (diapositives)
+
+## Options des blocs de code
+
+| Option | Effet |
+|---|---|
+| `#| echo: false` | cache le code, montre le résultat |
+| `#| eval: false` | montre le code sans l'exécuter |
+| `#| include: false` | exécute sans rien montrer |
+| `#| message: false`, `#| warning: false` | masque messages et avertissements |
+| `#| fig-cap: "…"` | légende de figure |
+| `#| fig-width: 8` | taille de la figure |
+| `#| label: fig-age` | étiquette pour les renvois (`@fig-age`) |
+
+Options globales dans l'en-tête : `execute: echo: false`.
+
+## Tableaux
+
+```{r}
+#| message: false
+library(dplyr)
+patients <- readr::read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+patients |>
+  group_by(region) |>
+  summarise(n = n(), `Âge moyen` = mean(age), `Diabète (%)` = 100 * mean(diabete)) |>
+  knitr::kable(digits = 1, caption = "Caractéristiques par région")
+```
+
+Pour aller plus loin : `gt`, `flextable` (export Word), `gtsummary` (tableaux de type « Table 1 » et tableaux de régression).
+
+## Texte dynamique
+
+```markdown
+Le taux d'attaque était de `{r} round(100 * mean(epi$malade), 1)` %.
+```
+
+Le chiffre est recalculé à chaque rendu.
+
+## Rapports paramétrés
+
+```yaml
+---
+title: "Bulletin grippe"
+params:
+  region: "Nord"
+  saison: "2024-2025"
+---
+```
+
+Dans le code : `params$region`. Pour produire un bulletin par région :
+
+```bash
+quarto render bulletin.qmd -P region:Sud -o bulletin_Sud.html
+```
+
+ou en R avec `quarto::quarto_render(..., execute_params = list(region = "Sud"))` dans une boucle.
+
+## Organiser un projet
+
+```
+mon-analyse/
+├── mon-analyse.Rproj
+├── README.md
+├── donnees/        # brutes, jamais modifiées à la main
+├── R/              # fonctions
+├── scripts/        # 01_import.R, 02_nettoyage.R, 03_analyse.R
+├── rapports/       # .qmd
+└── sorties/        # figures, tableaux (régénérables)
+```
+
+## Bonnes pratiques de reproductibilité
+
+- Données brutes en lecture seule
+- Chemins relatifs (`here::here()`)
+- `set.seed()` avant tout tirage aléatoire
+- `sessionInfo()` en fin de rapport
+- Gestion de versions avec **Git** ; versions de packages figées avec **renv** (palier 3)
+
+## Exemple complet
+
+Voir [`exemple-rapport.qmd`](exemple-rapport.qmd) : un bulletin de surveillance paramétré par région.
+
+**Projet** : `projet/projet-intermediaire.md` · **Quiz** : `quiz/quiz-intermediaire.md`

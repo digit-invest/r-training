@@ -1,0 +1,17 @@
+Package: episurv
+Title: Indicateurs Pour la Surveillance Epidemiologique
+Version: 0.1.0
+Authors@R: person("Formation", "R", email = "formation@exemple.fr", role = c("aut", "cre"))
+Description: Fonctions pedagogiques pour calculer des taux d'incidence avec
+    intervalles de confiance exacts, des taux standardises par methode directe,
+    des risques relatifs et des seuils epidemiques. Developpe dans le cadre de
+    la formation R (palier expert).
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Imports:
+    stats
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

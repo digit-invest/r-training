@@ -1,0 +1,153 @@
+---
+title: "J3 — Modèles de régression"
+subtitle: "Palier 2 · Intermédiaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Ajuster et interpréter une régression linéaire
+- Ajuster et interpréter une régression logistique (odds ratios)
+- Gérer les variables catégorielles et les interactions
+- Vérifier les hypothèses d'un modèle
+- Extraire proprement les résultats avec `broom`
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(broom)
+library(ggplot2)
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE) |>
+  mutate(tabac = factor(tabac, levels = c("Jamais", "Ancien", "Actuel")),
+         sexe = factor(sexe, levels = c("F", "H")))
+```
+
+## La syntaxe des formules
+
+`y ~ x1 + x2` : y expliqué par x1 et x2
+
+| Formule | Sens |
+|---|---|
+| `y ~ x1 + x2` | effets additifs |
+| `y ~ x1 * x2` | effets principaux + interaction |
+| `y ~ x1:x2` | interaction seule |
+| `y ~ poly(x, 2)` ou `y ~ x + I(x^2)` | terme quadratique |
+| `y ~ . ` | toutes les autres colonnes |
+
+## Régression linéaire simple
+
+```{r}
+m1 <- lm(pas ~ age, data = patients)
+summary(m1)
+```
+
+Chaque année d'âge supplémentaire est associée à une PAS plus élevée de `r round(coef(m1)[2], 2)` mmHg en moyenne.
+
+## Régression linéaire multiple
+
+```{r}
+m2 <- lm(pas ~ age + sexe + imc + diabete + tabac, data = patients)
+tidy(m2, conf.int = TRUE) |> mutate(across(where(is.numeric), \(x) round(x, 3)))
+```
+
+Coefficients **ajustés** : effet d'une variable à valeur égale des autres.
+
+## Variables catégorielles
+
+- R crée automatiquement des indicatrices
+- La **première modalité** du facteur est la référence
+- Changer de référence : `relevel(tabac, ref = "Actuel")` ou `forcats::fct_relevel()`
+
+Tester globalement une variable à plusieurs modalités :
+
+```{r}
+# Les deux modèles doivent être ajustés sur les mêmes observations
+m2_reduit <- lm(pas ~ age + sexe + imc + diabete, data = model.frame(m2))
+anova(m2_reduit, m2)
+```
+
+## Diagnostic
+
+```{r}
+#| fig-height: 6
+par(mfrow = c(2, 2))
+plot(m2)
+```
+
+Vérifier : linéarité, homoscédasticité, normalité des résidus, points influents.
+
+## Qualité d'ajustement
+
+```{r}
+glance(m2) |> select(r.squared, adj.r.squared, AIC, nobs)
+```
+
+Attention : `nobs` < 800 car les lignes avec des NA sont exclues (analyse en cas complets).
+
+## Régression logistique
+
+Variable expliquée **binaire** (0/1) : `glm(..., family = binomial)`
+
+```{r}
+m3 <- glm(diabete ~ age + sexe + imc, data = patients, family = binomial)
+tidy(m3, exponentiate = TRUE, conf.int = TRUE)
+```
+
+`exponentiate = TRUE` transforme les coefficients en **odds ratios**.
+
+## Interpréter un odds ratio
+
+- OR = 1 : pas d'association
+- OR > 1 : la cote de l'événement augmente
+- OR de l'IMC = `r round(exp(coef(m3)["imc"]), 2)` : chaque point d'IMC multiplie la cote du diabète par ce facteur, à âge et sexe égaux
+- Pour 5 points d'IMC : OR^5
+
+::: callout-note
+OR ≈ RR seulement quand l'événement est rare (< 10 %).
+:::
+
+## Interaction
+
+L'effet de l'âge sur la PAS est-il le même chez les hommes et les femmes ?
+
+```{r}
+m4 <- lm(pas ~ age * sexe, data = patients)
+tidy(m4)
+```
+
+## Prédictions
+
+```{r}
+nouveaux <- data.frame(age = c(50, 70), sexe = factor(c("F", "H"), levels = c("F", "H")),
+                       imc = c(24, 31))
+predict(m3, newdata = nouveaux, type = "response")   # probabilités
+```
+
+## Visualiser un modèle
+
+```{r}
+augment(m1) |>
+  ggplot(aes(age, pas)) +
+  geom_point(alpha = 0.3) +
+  geom_line(aes(y = .fitted), colour = "red", linewidth = 1)
+```
+
+## Sélection de variables
+
+- Partir de la **question** et d'un schéma causal (DAG), pas des p-values
+- Les variables de confusion se choisissent *a priori*
+- Les procédures pas à pas (`step()`) sont à éviter pour l'inférence
+
+## À retenir
+
+- `lm()` pour un résultat continu, `glm(family = binomial)` pour un résultat binaire
+- `broom::tidy()` pour un tableau de résultats propre
+- Interpréter les coefficients **ajustés**, avec leurs IC
+
+**Exercices** : `exercices/J3-exercices.md`

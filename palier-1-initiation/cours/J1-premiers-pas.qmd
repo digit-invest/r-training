@@ -1,0 +1,174 @@
+---
+title: "J1 — Premiers pas avec R"
+subtitle: "Palier 1 · Initiation"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Comprendre ce qu'est R et pourquoi il est très utilisé en santé publique
+- Se repérer dans RStudio et créer un **projet**
+- Créer des objets, connaître les types de base
+- Appeler des fonctions et trouver de l'aide
+
+## Pourquoi R ?
+
+- Gratuit, libre, multiplateforme
+- Plus de 20 000 packages sur le CRAN, dont beaucoup pour l'épidémiologie
+  (`survival`, `epitools`, `incidence2`, `EpiEstim`…)
+- Analyses **reproductibles** : le script garde la trace de chaque étape
+- Utilisé par Santé publique France, l'OMS, l'ECDC, les universités
+
+## L'interface RStudio
+
+| Panneau | Rôle |
+|---|---|
+| Éditeur (haut gauche) | écrire et enregistrer les scripts `.R` |
+| Console (bas gauche) | exécuter les commandes |
+| Environnement (haut droit) | objets en mémoire |
+| Fichiers / Graphiques / Aide (bas droit) | navigation, sorties, documentation |
+
+Raccourci essentiel : **Ctrl + Entrée** (Cmd + Entrée sur Mac) exécute la ligne courante.
+
+## Les projets RStudio
+
+*File > New Project > New Directory*
+
+- Un dossier = un projet = une analyse
+- Le répertoire de travail est fixé automatiquement
+- Les chemins deviennent **relatifs** : `"donnees/patients.csv"`
+
+::: callout-warning
+Évitez `setwd("C:/Users/moi/...")` : le script ne fonctionnera pas sur un autre ordinateur.
+:::
+
+## R comme calculatrice
+
+```{r}
+2 + 3
+10 / 4
+2^10
+sqrt(144)
+log(100, base = 10)
+```
+
+## Créer des objets
+
+L'opérateur d'affectation est `<-` (raccourci **Alt + -**).
+
+```{r}
+poids  <- 72      # kg
+taille <- 1.75    # m
+imc <- poids / taille^2
+imc
+round(imc, 1)
+```
+
+Règles de nommage : lettres, chiffres, `_` et `.` ; pas d'espace ; sensible à la casse (`imc` ≠ `IMC`).
+Style recommandé : `snake_case`.
+
+## Les types de base
+
+```{r}
+age <- 45L                 # entier (integer)
+temperature <- 38.5        # numérique (double)
+diagnostic <- "grippe"     # caractère (character)
+hospitalise <- TRUE        # logique (logical)
+
+class(temperature)
+class(diagnostic)
+is.numeric(age)
+```
+
+## Les vecteurs
+
+Un vecteur contient plusieurs valeurs **du même type**. On le crée avec `c()`.
+
+```{r}
+cas <- c(12, 25, 40, 31, 18)
+semaines <- 1:5
+cas * 2
+sum(cas)
+mean(cas)
+length(cas)
+cas[3]
+cas[cas > 20]
+```
+
+## Les opérateurs
+
+| Type | Opérateurs |
+|---|---|
+| Arithmétique | `+ - * / ^ %/% %%` |
+| Comparaison | `== != < > <= >=` |
+| Logique | `&` (et), `|` (ou), `!` (non) |
+| Appartenance | `%in%` |
+
+```{r}
+age <- c(15, 34, 67, 72, 8)
+age >= 65
+age >= 18 & age < 65
+c("grippe", "covid") %in% c("covid", "vrs")
+```
+
+## Les fonctions
+
+`nom_fonction(argument1 = valeur, argument2 = valeur)`
+
+```{r}
+x <- c(3.14159, 2.71828)
+round(x, digits = 2)
+round(x, 2)           # arguments par position
+seq(from = 0, to = 100, by = 25)
+rep("témoin", times = 3)
+```
+
+## Calculer un taux d'incidence
+
+```{r}
+nouveaux_cas <- 342
+population   <- 1250000
+taux_100000  <- nouveaux_cas / population * 100000
+taux_100000
+```
+
+Interprétation : 27,4 nouveaux cas pour 100 000 habitants sur la période.
+
+## Obtenir de l'aide
+
+```{r}
+#| eval: false
+?mean            # page d'aide
+help("round")
+??"incidence"    # recherche dans toute la documentation
+example(seq)
+```
+
+Autres ressources : messages d'erreur copiés dans un moteur de recherche,
+[R for Data Science](https://r4ds.hadley.nz/) (en anglais),
+[utilitR](https://www.book.utilitr.org/) (Insee, en français),
+[The Epidemiologist R Handbook](https://epirhandbook.com/fr/).
+
+## Commenter son code
+
+```{r}
+# Ceci est un commentaire : R l'ignore.
+# Un bon commentaire explique POURQUOI, pas CE QUE fait le code.
+
+# Seuil OMS de l'obésité
+seuil_obesite <- 30
+```
+
+## À retenir
+
+- Travailler **toujours** dans un projet RStudio, avec des scripts enregistrés
+- `<-` pour créer un objet, `c()` pour créer un vecteur
+- Les opérations sur les vecteurs s'appliquent élément par élément
+- `?fonction` pour l'aide
+
+**Exercices** : `exercices/J1-exercices.md`

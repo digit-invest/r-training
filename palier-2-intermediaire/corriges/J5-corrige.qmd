@@ -1,0 +1,77 @@
+---
+title: "Rapport de la cohorte cardiovasculaire"
+author: "Équipe épidémiologie"
+date: today
+lang: fr
+format:
+  html:
+    toc: true
+    embed-resources: true
+  docx: default
+params:
+  region: "Nord"
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: import
+library(dplyr)
+library(ggplot2)
+patients <- readr::read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+if (params$region != "Toutes") patients <- filter(patients, region == params$region)
+```
+
+## Population
+
+La population analysée (région **`r params$region`**) compte **`r nrow(patients)`** patients,
+d'âge moyen `r round(mean(patients$age), 1)` ans ;
+`r round(100 * mean(patients$sexe == "F"), 1)` % sont des femmes.
+
+```{r}
+#| label: tbl-sexe
+#| tbl-cap: "Caractéristiques selon le sexe"
+patients |>
+  group_by(Sexe = sexe) |>
+  summarise(
+    N = n(),
+    `Âge moyen` = mean(age),
+    `PAS moyenne` = mean(pas),
+    `Diabète (%)` = 100 * mean(diabete),
+    `Événement CV (%)` = 100 * mean(evenement_cv)
+  ) |>
+  knitr::kable(digits = 1)
+```
+
+La @fig-pas montre l'augmentation de la pression artérielle avec l'âge.
+
+```{r}
+#| label: fig-pas
+#| fig-cap: "Pression artérielle systolique selon l'âge et le sexe"
+ggplot(patients, aes(age, pas, colour = sexe)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "lm", formula = y ~ x) +
+  labs(x = "Âge (années)", y = "PAS (mmHg)", colour = "Sexe") +
+  theme_minimal()
+```
+
+<!--
+Exercice 3 — script produire_rapports.R :
+
+regions <- c("Nord", "Sud", "Est", "Ouest", "Centre")
+for (r in regions) {
+  quarto::quarto_render(
+    "rapport_cohorte.qmd",
+    output_format = "html",
+    output_file = paste0("rapport_", r, ".html"),
+    execute_params = list(region = r)
+  )
+}
+
+Exercice 4 — pour Word, flextable produit de vrais tableaux Word :
+  flextable::flextable(tableau) |> flextable::autofit()
+On peut aussi fournir un modèle de styles :
+  format: docx: reference-doc: modele.docx
+-->

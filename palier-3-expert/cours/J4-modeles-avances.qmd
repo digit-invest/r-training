@@ -1,0 +1,211 @@
+---
+title: "J4 — Modèles avancés"
+subtitle: "Palier 3 · Expert"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Modéliser des comptages : Poisson, quasi-Poisson, binomiale négative
+- Modèles mixtes pour données groupées ou répétées (`lme4`)
+- Modèles additifs généralisés (`mgcv`)
+- Bootstrap et validation croisée
+- Score de propension et pondération (IPW)
+
+```{r}
+#| message: false
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(broom)
+library(MASS, exclude = "select")
+library(lme4)
+library(mgcv)
+grippe   <- readr::read_csv(here::here("donnees", "surveillance_grippe.csv"), show_col_types = FALSE)
+essai    <- readr::read_csv(here::here("donnees", "essai_hta.csv"), show_col_types = FALSE)
+patients <- readr::read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+```
+
+## Régression de Poisson
+
+Comptages `y` avec une population `N` : log(E[y]) = log(N) + β₀ + β₁x
+Le terme `offset(log(N))` transforme le modèle en modèle de **taux**.
+
+```{r}
+saison_tot <- grippe |>
+  group_by(saison, region, population) |>
+  summarise(cas = sum(cas), .groups = "drop")
+m_pois <- glm(cas ~ region + saison + offset(log(population)),
+              family = poisson, data = saison_tot)
+tidy(m_pois, exponentiate = TRUE) |> head(5)
+```
+
+`exp(coef)` = **rapport de taux d'incidence** (IRR).
+
+## Surdispersion
+
+Poisson suppose variance = moyenne. En surveillance, la variance est souvent bien plus grande.
+
+```{r}
+hebdo <- grippe |>
+  mutate(rang = ifelse(semaine >= 40, semaine - 39, semaine + 13))
+m_p  <- glm(cas ~ region + saison + poly(rang, 4) + offset(log(population)),
+            family = poisson, data = hebdo)
+sum(residuals(m_p, type = "pearson")^2) / df.residual(m_p)   # >> 1 : surdispersion
+```
+
+Solutions : `family = quasipoisson` (corrige les erreurs types) ou **binomiale négative** :
+
+```{r}
+m_nb <- glm.nb(cas ~ region + saison + poly(rang, 4) + offset(log(population)), data = hebdo)
+AIC(m_p, m_nb)
+```
+
+## Modèles additifs (GAM) : effets non linéaires
+
+```{r}
+m_gam <- gam(cas ~ region + saison + s(rang, by = factor(saison), k = 15) +
+               offset(log(population)),
+             family = nb(), data = hebdo, method = "REML")
+summary(m_gam)$s.table
+```
+
+## Visualiser un GAM
+
+```{r}
+hebdo |>
+  filter(region == "Nord") |>
+  mutate(ajuste = predict(m_gam, newdata = pick(everything()), type = "response")) |>
+  ggplot(aes(rang)) +
+  geom_point(aes(y = cas), alpha = 0.5) +
+  geom_line(aes(y = ajuste, colour = saison), linewidth = 1) +
+  labs(x = "Semaine de la saison", y = "Cas", title = "Région Nord : observé et ajusté")
+```
+
+## Données groupées : pourquoi des modèles mixtes ?
+
+L'essai est **multicentrique** et les mesures sont **répétées** :
+les observations d'un même patient (et d'un même centre) ne sont pas indépendantes.
+
+Un modèle mixte ajoute des **effets aléatoires** :
+
+```{r}
+essai_long <- essai |>
+  pivot_longer(starts_with("pas_m"), names_to = "mois", names_prefix = "pas_m",
+               names_transform = list(mois = as.numeric), values_to = "pas") |>
+  filter(!is.na(pas)) |>
+  mutate(bras = relevel(factor(bras), "Placebo"), periode = factor(mois))
+m_mixte <- lmer(pas ~ bras * periode + (1 | centre) + (1 | id), data = essai_long)
+```
+
+## Résultats du modèle mixte
+
+```{r}
+summary(m_mixte)$varcor
+fixef(m_mixte)[grep("Traitement:", names(fixef(m_mixte)))]
+```
+
+Les interactions `bras × période` mesurent l'effet du traitement à chaque visite, par rapport à M0.
+Avantage : utilise toutes les mesures disponibles (hypothèse MAR pour les données manquantes).
+
+## Effets aléatoires : interprétation
+
+```{r}
+ranef(m_mixte)$centre |> head()
+```
+
+- `(1 | centre)` : chaque centre a son propre niveau de base
+- `(1 + mois | id)` : chaque patient aurait aussi sa propre pente
+- Coefficient de corrélation intra-classe : part de variance due au regroupement
+
+## Bootstrap
+
+Estimer l'incertitude d'une statistique sans formule analytique.
+
+```{r}
+set.seed(42)
+mediane_survie <- function(d) median(d$delai_suivi_jours[d$evenement_cv == 1])
+boot <- replicate(1000, mediane_survie(patients[sample(nrow(patients), replace = TRUE), ]))
+quantile(boot, c(0.025, 0.975))   # IC par la méthode des percentiles
+```
+
+Le package `boot` fournit des IC plus précis (BCa).
+
+## Validation croisée
+
+Évaluer la performance **prédictive** sur des données non vues.
+
+```{r}
+set.seed(1)
+d <- patients |> filter(!is.na(imc), !is.na(cholesterol), !is.na(tabac))
+plis <- sample(rep(1:5, length.out = nrow(d)))
+auc <- function(p, y) mean(outer(p[y == 1], p[y == 0], ">"))
+res <- sapply(1:5, function(k) {
+  m <- glm(evenement_cv ~ age + sexe + pas + diabete + tabac + cholesterol,
+           data = d[plis != k, ], family = binomial)
+  p <- predict(m, d[plis == k, ], type = "response")
+  auc(p, d$evenement_cv[plis == k])
+})
+round(c(moyenne = mean(res), et = sd(res)), 3)
+```
+
+Écosystèmes complets : `tidymodels`, `mlr3`.
+
+## Inférence causale : le score de propension
+
+Question : quel est l'effet du **tabagisme actuel** sur le risque d'événement CV ?
+Les fumeurs diffèrent des non-fumeurs (âge, sexe…) : **confusion**.
+
+1. Modéliser la probabilité d'être exposé selon les facteurs de confusion (score de propension)
+2. Pondérer chaque sujet par l'inverse de la probabilité de l'exposition reçue (IPW)
+3. Vérifier l'équilibre des covariables dans la population pondérée
+4. Estimer l'effet dans la population pondérée
+
+## IPW en pratique
+
+```{r}
+d <- d |> mutate(fumeur = as.integer(tabac == "Actuel"))
+ps <- glm(fumeur ~ age + sexe + imc + diabete + activite_physique,
+          data = d, family = binomial)
+d <- d |>
+  mutate(ps = fitted(ps),
+         w = ifelse(fumeur == 1, mean(fumeur) / ps, (1 - mean(fumeur)) / (1 - ps)))
+summary(d$w)
+
+# Équilibre : différences moyennes standardisées avant / après
+smd <- function(x, g, w = rep(1, length(x))) {
+  m1 <- weighted.mean(x[g == 1], w[g == 1]); m0 <- weighted.mean(x[g == 0], w[g == 0])
+  (m1 - m0) / sqrt((var(x[g == 1]) + var(x[g == 0])) / 2)
+}
+c(age_avant = smd(d$age, d$fumeur), age_apres = smd(d$age, d$fumeur, d$w))
+```
+
+## Effet estimé
+
+```{r}
+library(survival)
+cox_ipw <- coxph(Surv(delai_suivi_jours, evenement_cv) ~ fumeur, data = d,
+                 weights = w, robust = TRUE)
+tidy(cox_ipw, exponentiate = TRUE, conf.int = TRUE)
+```
+
+Hypothèses : pas de confusion non mesurée, positivité, modèle de propension correct.
+Packages dédiés : `WeightIt`, `MatchIt`, `cobalt`.
+
+## À retenir
+
+| Situation | Modèle |
+|---|---|
+| Comptages, taux | Poisson + offset ; binomiale négative si surdispersion |
+| Relations non linéaires | GAM (`mgcv::gam`, `s()`) |
+| Données groupées, répétées | modèle mixte (`lme4::lmer`, `glmer`) |
+| Incertitude sans formule | bootstrap |
+| Performance prédictive | validation croisée |
+| Effet causal en observationnel | score de propension, IPW |
+
+**Exercices** : `exercices/J4-exercices.md`

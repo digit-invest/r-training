@@ -1,0 +1,195 @@
+---
+title: "J2 — Performance"
+subtitle: "Palier 3 · Expert"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Mesurer avant d'optimiser
+- Vectoriser et pré-allouer
+- Utiliser `data.table` pour les gros volumes
+- Paralléliser
+- Écrire une fonction en C++ avec Rcpp
+
+```{r}
+#| message: false
+library(bench)
+library(data.table)
+library(dplyr)
+```
+
+## Règle d'or
+
+> « L'optimisation prématurée est la source de tous les maux. » — D. Knuth
+
+1. Écrire un code **correct** et lisible
+2. **Mesurer** où le temps est passé
+3. Optimiser **uniquement** les goulots d'étranglement
+4. Vérifier que le résultat est identique
+
+## Mesurer : `system.time()` et `bench::mark()`
+
+```{r}
+x <- runif(1e5)
+bench::mark(
+  boucle = { s <- 0; for (v in x) s <- s + v; s },
+  vectorise = sum(x),
+  check = FALSE
+)[, c("expression", "median", "mem_alloc")]
+```
+
+## Profiler
+
+```{r}
+#| eval: false
+Rprof("profil.out")
+resultat <- ma_fonction_lente()
+Rprof(NULL)
+summaryRprof("profil.out")$by.self
+
+# Plus visuel dans RStudio :
+profvis::profvis(ma_fonction_lente())
+```
+
+## Pré-allouer
+
+```{r}
+croissance <- function(n) { v <- c(); for (i in 1:n) v <- c(v, i^2); v }
+prealloue  <- function(n) { v <- numeric(n); for (i in 1:n) v[i] <- i^2; v }
+vectorise  <- function(n) (1:n)^2
+bench::mark(croissance(1e4), prealloue(1e4), vectorise(1e4))[, c("expression", "median")]
+```
+
+## Vectoriser
+
+```{r}
+classer_boucle <- function(pas) {
+  res <- character(length(pas))
+  for (i in seq_along(pas)) {
+    res[i] <- if (pas[i] < 140) "normale" else if (pas[i] < 160) "grade1" else "grade2+"
+  }
+  res
+}
+classer_vect <- function(pas) {
+  as.character(cut(pas, c(-Inf, 140, 160, Inf), right = FALSE,
+                   labels = c("normale", "grade1", "grade2+")))
+}
+pas <- round(rnorm(1e5, 140, 20))
+bench::mark(classer_boucle(pas), classer_vect(pas))[, c("expression", "median")]
+```
+
+## Pièges fréquents
+
+- Faire grossir un objet dans une boucle (`c()`, `rbind()`)
+- Modifier une colonne de data frame ligne par ligne
+- Recalculer dans la boucle ce qui est constant
+- `apply()` sur un data frame (conversion en matrice)
+- Lire un CSV volumineux avec `read.csv()` : préférer `data.table::fread()` ou `arrow`
+
+## data.table : syntaxe `DT[i, j, by]`
+
+```{r}
+grippe <- fread(here::here("donnees", "surveillance_grippe.csv"))
+grippe[saison == "2024-2025",
+       .(cas = sum(cas), pic = max(cas)),
+       by = region][order(-cas)]
+```
+
+- `i` : filtrer, `j` : calculer, `by` : grouper
+- `:=` modifie **par référence** (sans copie)
+
+```{r}
+grippe[, incidence := cas / population * 1e5]
+grippe[, rang := fifelse(semaine >= 40, semaine - 39, semaine + 13)]
+```
+
+## data.table vs dplyr sur un gros volume
+
+```{r}
+n <- 2e6
+gros <- data.table(region = sample(LETTERS[1:20], n, TRUE), valeur = rnorm(n))
+gros_df <- as.data.frame(gros)
+bench::mark(
+  dplyr = gros_df |> group_by(region) |> summarise(m = mean(valeur)),
+  data.table = gros[, .(m = mean(valeur)), by = region],
+  check = FALSE, iterations = 5
+)[, c("expression", "median", "mem_alloc")]
+```
+
+`dtplyr` permet d'écrire du dplyr exécuté par data.table ; `duckdb` et `arrow` traitent des données plus grandes que la mémoire.
+
+## Paralléliser
+
+```{r}
+library(parallel)
+bootstrap_moyenne <- function(i, x) mean(sample(x, replace = TRUE))
+x <- rnorm(5000)
+nc <- min(2, detectCores())
+system.time(r1 <- lapply(1:2000, bootstrap_moyenne, x = x))
+```
+
+```{r}
+#| eval: false
+# Unix / macOS : processus dupliqués
+r2 <- mclapply(1:2000, bootstrap_moyenne, x = x, mc.cores = nc)
+
+# Multiplateforme, y compris Windows : future + furrr
+library(future); library(furrr)
+plan(multisession, workers = nc)
+r3 <- future_map(1:2000, bootstrap_moyenne, x = x,
+                 .options = furrr_options(seed = TRUE))
+plan(sequential)
+```
+
+Le parallélisme n'est rentable que si chaque tâche est assez longue.
+Pensez aux **graines aléatoires** reproductibles (`seed = TRUE`).
+
+## Rcpp : quand R ne suffit pas
+
+Boucles impossibles à vectoriser (chaque itération dépend de la précédente) :
+
+```{r}
+#| cache: true
+Rcpp::cppFunction('
+NumericVector lissage_exp(NumericVector x, double alpha) {
+  int n = x.size();
+  NumericVector s(n);
+  s[0] = x[0];
+  for (int i = 1; i < n; i++) s[i] = alpha * x[i] + (1 - alpha) * s[i - 1];
+  return s;
+}')
+lissage_exp_r <- function(x, alpha) {
+  s <- numeric(length(x)); s[1] <- x[1]
+  for (i in 2:length(x)) s[i] <- alpha * x[i] + (1 - alpha) * s[i - 1]
+  s
+}
+y <- rpois(1e5, 50)
+bench::mark(R = lissage_exp_r(y, 0.3), Cpp = lissage_exp(y, 0.3))[, c("expression", "median")]
+```
+
+## Mémoire
+
+```{r}
+x <- runif(1e6)
+format(object.size(x), units = "MB")
+y <- x            # pas de copie...
+y[1] <- 0         # ... copie à la modification (copy-on-modify)
+```
+
+`lobstr::obj_size()`, `tracemem()` pour suivre les copies.
+
+## À retenir
+
+- Mesurer avec `bench::mark()`, profiler avec `profvis`
+- Vectoriser et pré-allouer couvrent 90 % des besoins
+- `data.table` (ou `duckdb`/`arrow`) pour les gros volumes
+- Paralléliser des tâches longues et indépendantes
+- Rcpp pour les boucles séquentielles critiques
+
+**Exercices** : `exercices/J2-exercices.md`

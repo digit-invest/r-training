@@ -1,0 +1,186 @@
+---
+title: "J3 — Créer un package R"
+subtitle: "Palier 3 · Expert"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Comprendre la structure d'un package
+- Créer un package avec `usethis` et `devtools`
+- Documenter avec `roxygen2`
+- Tester avec `testthat`
+- Vérifier avec `R CMD check` et automatiser avec GitHub Actions
+- Figer l'environnement avec `renv`
+
+## Pourquoi un package ?
+
+- Partager des fonctions entre projets et collègues
+- Documentation intégrée (`?ma_fonction`)
+- Tests automatiques : on modifie sans casser
+- Installation en une ligne : `pak::pak("utilisateur/episurv")`
+
+Même pour un usage personnel, c'est la meilleure façon d'organiser du code réutilisable.
+
+## Structure minimale
+
+```
+episurv/
+├── DESCRIPTION      # métadonnées, dépendances
+├── NAMESPACE        # exports (généré par roxygen2)
+├── R/               # le code
+├── man/             # l'aide (générée par roxygen2)
+├── tests/
+│   ├── testthat.R
+│   └── testthat/    # les tests
+├── README.md
+└── LICENSE
+```
+
+## Le cycle de développement
+
+```{r}
+#| eval: false
+usethis::create_package("~/projets/episurv")
+usethis::use_mit_license()
+usethis::use_git()
+
+usethis::use_r("taux")            # crée R/taux.R
+devtools::load_all()              # Ctrl+Maj+L : charge le package en développement
+devtools::document()              # Ctrl+Maj+D : génère man/ et NAMESPACE
+usethis::use_testthat()
+usethis::use_test("taux")         # crée tests/testthat/test-taux.R
+devtools::test()                  # Ctrl+Maj+T
+devtools::check()                 # Ctrl+Maj+E : R CMD check complet
+```
+
+## DESCRIPTION
+
+```
+Package: episurv
+Title: Indicateurs Pour la Surveillance Epidémiologique
+Version: 0.1.0
+Authors@R: person("Prénom", "Nom", email = "prenom.nom@exemple.fr",
+                  role = c("aut", "cre"))
+Description: Calcule des taux d'incidence avec intervalles de confiance,
+    des taux standardisés et des risques relatifs.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports: stats
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+```
+
+`usethis::use_package("dplyr")` ajoute une dépendance proprement.
+
+## Documenter avec roxygen2
+
+```r
+#' Taux d'incidence avec intervalle de confiance exact
+#'
+#' @param cas Nombre de cas (entier positif).
+#' @param pt Personnes-temps ou population à risque.
+#' @param pour Multiplicateur (1e5 pour « pour 100 000 »).
+#' @param niveau Niveau de confiance.
+#' @return Un data frame avec `taux`, `ic_bas`, `ic_haut`.
+#' @examples
+#' taux_incidence(342, 1250000)
+#' @export
+taux_incidence <- function(cas, pt, pour = 1e5, niveau = 0.95) {
+  ...
+}
+```
+
+`@export` rend la fonction visible pour les utilisateurs.
+
+## Dépendances dans le code
+
+- Jamais de `library()` dans un package
+- Appeler `dplyr::filter()` explicitement, ou `@importFrom dplyr filter`
+- Les colonnes en *tidy eval* : utiliser `.data$colonne` pour éviter les notes de `R CMD check`
+- Le code R d'un package doit être en ASCII : pas d'accents dans les chaînes (ou `\u00e9` pour « é ») ; les commentaires roxygen peuvent en contenir
+
+## Tester avec testthat
+
+```r
+test_that("taux_incidence calcule correctement", {
+  r <- taux_incidence(100, 1e5)
+  expect_equal(r$taux, 100)
+  expect_true(r$ic_bas < r$taux && r$taux < r$ic_haut)
+})
+
+test_that("taux_incidence refuse une population nulle", {
+  expect_error(taux_incidence(1, 0), "strictement positif")
+})
+```
+
+Tester : les cas normaux, les cas limites (0, NA, vecteurs vides), les erreurs attendues.
+
+## Couverture de tests
+
+```{r}
+#| eval: false
+covr::package_coverage()
+covr::report()
+```
+
+Objectif raisonnable : plus de 80 % des lignes couvertes.
+
+## R CMD check
+
+```{r}
+#| eval: false
+devtools::check()
+```
+
+Objectif : **0 errors ✔ | 0 warnings ✔ | 0 notes ✔**
+
+Vérifie : syntaxe, documentation de tous les arguments, exemples exécutables, tests, dépendances déclarées.
+
+## Intégration continue
+
+```{r}
+#| eval: false
+usethis::use_github_action("check-standard")
+usethis::use_github_action("test-coverage")
+```
+
+À chaque *push*, GitHub vérifie le package sous Linux, macOS et Windows.
+
+## Site de documentation
+
+```{r}
+#| eval: false
+usethis::use_pkgdown_github_pages()
+```
+
+## Vignettes
+
+```{r}
+#| eval: false
+usethis::use_vignette("introduction-episurv")
+```
+
+Un tutoriel long format, rendu avec le package.
+
+## Reproductibilité avec renv
+
+```{r}
+#| eval: false
+renv::init()       # crée une bibliothèque propre au projet
+renv::snapshot()   # enregistre les versions dans renv.lock
+renv::restore()    # réinstalle exactement ces versions (sur un autre poste)
+```
+
+`renv` est destiné aux **projets d'analyse** ; un package déclare ses dépendances dans DESCRIPTION.
+
+## Exemple complet
+
+Le dossier [`projet/package-episurv/`](../projet/package-episurv/) contient un package complet, documenté et testé, qui sert de base au projet de la semaine.
+
+**Exercices** : `exercices/J3-exercices.md`

@@ -1,0 +1,158 @@
+---
+title: "J4 — Méthodes épidémiologiques"
+subtitle: "Palier 2 · Intermédiaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Calculer incidence, prévalence et taux standardisés
+- Tracer une courbe épidémique
+- Analyser une épidémie d'origine alimentaire (risques relatifs)
+- Conduire une analyse de survie : Kaplan-Meier, log-rank, Cox
+
+```{r}
+#| message: false
+library(dplyr)
+library(tidyr)
+library(readr)
+library(ggplot2)
+library(lubridate)
+library(survival)
+```
+
+## Mesures de fréquence
+
+| Mesure | Numérateur | Dénominateur |
+|---|---|---|
+| Prévalence | cas existants | population à un instant |
+| Incidence cumulée (risque) | nouveaux cas | population à risque au début |
+| Taux d'incidence | nouveaux cas | personnes-temps |
+| Taux d'attaque | cas | exposés (épidémie) |
+
+## Standardisation directe
+
+Comparer des régions dont les structures d'âge diffèrent : on applique les taux par âge de chaque région à une **population de référence**.
+
+```{r}
+taux_age <- data.frame(
+  region = rep(c("A", "B"), each = 3),
+  classe = rep(c("<45", "45-64", "65+"), 2),
+  cas = c(10, 40, 120, 8, 35, 60),
+  pop = c(50000, 40000, 20000, 30000, 25000, 10000)
+)
+reference <- data.frame(classe = c("<45", "45-64", "65+"), pop_ref = c(0.5, 0.3, 0.2))
+
+taux_age |>
+  left_join(reference, by = "classe") |>
+  group_by(region) |>
+  summarise(brut = 1e5 * sum(cas) / sum(pop),
+            standardise = 1e5 * sum(cas / pop * pop_ref))
+```
+
+## Courbe épidémique
+
+```{r}
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE) |>
+  mutate(debut = ymd_hm(date_heure_debut))
+
+epi |>
+  filter(malade == 1) |>
+  mutate(tranche = floor_date(debut, "6 hours")) |>
+  count(tranche) |>
+  ggplot(aes(tranche, n)) +
+  geom_col(fill = "firebrick", width = 6 * 3600 * 0.9) +
+  labs(x = "Date et heure de début des symptômes (par 6 h)", y = "Nombre de cas")
+```
+
+Une courbe en pic unique évoque une **source commune ponctuelle**.
+
+## Taux d'attaque et risque relatif par aliment
+
+```{r}
+aliments <- c("salade_composee", "poulet_basquaise", "mousse_chocolat", "eau_robinet")
+epi |>
+  pivot_longer(all_of(aliments), names_to = "aliment", values_to = "expose") |>
+  group_by(aliment) |>
+  summarise(
+    ta_expose = mean(malade[expose == 1]),
+    ta_non_expose = mean(malade[expose == 0]),
+    rr = ta_expose / ta_non_expose
+  ) |>
+  arrange(desc(rr))
+```
+
+## Intervalle de confiance d'un RR
+
+$$IC_{95\%} = \exp\left(\ln RR \pm 1{,}96 \sqrt{\tfrac{1}{a} - \tfrac{1}{a+b} + \tfrac{1}{c} - \tfrac{1}{c+d}}\right)$$
+
+Nous l'implémentons en exercice sous forme de fonction (rappel J2).
+
+## Données de survie
+
+- **Temps** jusqu'à l'événement ou la censure
+- **Indicateur** : 1 = événement, 0 = censuré (fin de suivi, perdu de vue)
+
+```{r}
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE) |>
+  mutate(annees = delai_suivi_jours / 365.25,
+         tabac = factor(tabac, levels = c("Jamais", "Ancien", "Actuel")))
+head(Surv(patients$annees, patients$evenement_cv))
+```
+
+Le `+` signale une observation censurée.
+
+## Kaplan-Meier
+
+```{r}
+km <- survfit(Surv(annees, evenement_cv) ~ 1, data = patients)
+summary(km, times = 1:5)
+```
+
+## Courbes de survie par groupe
+
+```{r}
+km_tabac <- survfit(Surv(annees, evenement_cv) ~ tabac, data = patients)
+plot(km_tabac, col = 1:3, lwd = 2, xlab = "Années", ylab = "Survie sans événement CV")
+legend("bottomleft", legend = levels(patients$tabac), col = 1:3, lwd = 2)
+```
+
+Avec `ggplot2` : `broom::tidy(km_tabac)` puis `geom_step()` (ou le package `survminer`).
+
+## Test du log-rank
+
+```{r}
+survdiff(Surv(annees, evenement_cv) ~ tabac, data = patients)
+```
+
+## Modèle de Cox
+
+```{r}
+cox <- coxph(Surv(annees, evenement_cv) ~ age + sexe + tabac + pas + diabete,
+             data = patients)
+broom::tidy(cox, exponentiate = TRUE, conf.int = TRUE) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+```
+
+`exp(coef)` = **hazard ratio** (rapport des risques instantanés).
+
+## Hypothèse des risques proportionnels
+
+```{r}
+cox.zph(cox)
+```
+
+Une p-value faible pour une variable suggère que son effet varie dans le temps.
+
+## À retenir
+
+- Choisir la bonne mesure : prévalence, risque, taux
+- Standardiser avant de comparer des populations d'âges différents
+- Survie : `Surv()` + `survfit()` + `survdiff()` + `coxph()` + `cox.zph()`
+
+**Exercices** : `exercices/J4-exercices.md`
