@@ -155,6 +155,56 @@ essai$pas_m12[perdus] <- NA
 essai$pas_m6[perdus[1:10]] <- NA
 
 # -----------------------------------------------------------------------------
+# 6. Données manquantes de type MAR dans la cohorte (palier 2, imputation)
+#    Le cholestérol manque plus souvent chez les patients jeunes et sans
+#    diabète (moins de bilans biologiques) : manquant « au hasard » (MAR)
+#    conditionnellement à l'âge et au diabète, mais pas complètement au hasard.
+# -----------------------------------------------------------------------------
+p_manquant <- plogis(-1.2 - 0.05 * (patients$age - 58) - 1.0 * patients$diabete)
+patients$cholesterol[runif(n) < p_manquant] <- NA
+
+# -----------------------------------------------------------------------------
+# 7. epidemie_respiratoire.csv : incidence quotidienne d'une épidémie
+#    respiratoire, simulée par l'équation de renouvellement avec un Rt connu
+#    (2,2 avant les mesures de contrôle du jour 35, puis 0,85).
+# -----------------------------------------------------------------------------
+jours <- 120
+rt_vrai <- ifelse(seq_len(jours) < 35, 2.2, 0.85)
+si <- dgamma(1:20, shape = 4.5, rate = 1) ; si <- si / sum(si)   # intervalle sériel, moyenne ~4,5 j
+incid <- numeric(jours); incid[1:3] <- c(3, 4, 6)
+for (j in 4:jours) {
+  pression <- sum(incid[(j - 1):max(1, j - 20)] * si[seq_len(min(20, j - 1))])
+  incid[j] <- rpois(1, rt_vrai[j] * pression)
+}
+respiratoire <- data.frame(
+  date = as.Date("2025-01-06") + seq_len(jours) - 1,
+  cas = incid,
+  rt_vrai = rt_vrai
+)
+
+# -----------------------------------------------------------------------------
+# 8. surveillance_salmonellose.csv : 7 années de cas hebdomadaires avec
+#    saisonnalité estivale, tendance légère et 6 épidémies injectées
+#    (colonne `epidemie_injectee`, à retrouver par les algorithmes de détection)
+# -----------------------------------------------------------------------------
+semaines_tot <- 7 * 52
+t_sem <- seq_len(semaines_tot)
+lambda <- exp(log(12) + 0.0008 * t_sem + 0.55 * sin(2 * pi * (t_sem - 13) / 52))
+debuts <- c(70, 130, 205, 260, 300, 345)
+flag <- rep(0L, semaines_tot)
+for (d in debuts) {
+  duree <- 4
+  lambda[d:(d + duree - 1)] <- lambda[d:(d + duree - 1)] + c(8, 18, 14, 6)
+  flag[d:(d + duree - 1)] <- 1L
+}
+salmonellose <- data.frame(
+  annee = 2018 + (t_sem - 1) %/% 52,
+  semaine = (t_sem - 1) %% 52 + 1,
+  cas = rnbinom(semaines_tot, mu = lambda, size = 25),
+  epidemie_injectee = flag
+)
+
+# -----------------------------------------------------------------------------
 # Écriture
 # -----------------------------------------------------------------------------
 dossier <- if (dir.exists("donnees")) "donnees" else "."
@@ -163,4 +213,6 @@ write.csv(patients,   file.path(dossier, "patients.csv"), row.names = FALSE)
 write.csv(grippe,     file.path(dossier, "surveillance_grippe.csv"), row.names = FALSE)
 write.csv(epidemie,   file.path(dossier, "epidemie_gastro.csv"), row.names = FALSE)
 write.csv(essai,      file.path(dossier, "essai_hta.csv"), row.names = FALSE)
+write.csv(respiratoire, file.path(dossier, "epidemie_respiratoire.csv"), row.names = FALSE)
+write.csv(salmonellose, file.path(dossier, "surveillance_salmonellose.csv"), row.names = FALSE)
 message("Jeux de données écrits dans ", normalizePath(dossier))

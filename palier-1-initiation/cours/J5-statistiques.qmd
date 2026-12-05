@@ -129,6 +129,48 @@ patients |>
 
 Au palier 2, nous automatiserons ce type de tableau dans un rapport Quarto.
 
+## Tableaux de qualité publication : gtsummary
+
+Le tableau précédent, construit à la main, est instructif mais long à écrire.
+`gtsummary` produit une « Table 1 » complète en quelques lignes.
+
+```{r}
+#| message: false
+library(gtsummary)
+theme_gtsummary_language("fr", decimal.mark = ",", big.mark = " ")
+
+patients |>
+  select(age, sexe, imc, pas, tabac, diabete) |>
+  tbl_summary(
+    by = diabete,
+    label = list(age ~ "Âge (années)", sexe ~ "Sexe", imc ~ "IMC (kg/m²)",
+                 pas ~ "PAS (mmHg)", tabac ~ "Tabagisme"),
+    statistic = list(all_continuous() ~ "{mean} ({sd})"),
+    missing_text = "Manquant"
+  ) |>
+  add_p() |>
+  add_overall() |>
+  modify_spanning_header(all_stat_cols(FALSE) ~ "**Diabète**") |>
+  bold_labels()
+```
+
+## Choisir les tests et exporter vers Word
+
+- `add_p()` choisit le test selon le type de variable (Wilcoxon, χ², Fisher) ; on peut l'imposer :
+  `add_p(test = list(all_continuous() ~ "t.test"))`
+- `add_ci()` ajoute les intervalles de confiance
+- Export Word :
+
+```{r}
+#| eval: false
+tableau <- patients |> select(age, sexe, diabete) |> tbl_summary(by = diabete)
+tableau |>
+  as_flex_table() |>
+  flextable::save_as_docx(path = "resultats/table1.docx")
+```
+
+Au palier 2, `tbl_regression()` présentera de la même façon les résultats des modèles.
+
 ## Tests multiples
 
 Plus on fait de tests, plus on risque un faux positif. Avec 20 tests indépendants à 5 %, on attend un résultat « significatif » par hasard.
@@ -142,6 +184,7 @@ p.adjust(c(0.01, 0.04, 0.03, 0.20), method = "holm")
 - Décrire avant de tester
 - Choisir le test selon le type des variables et les effectifs
 - Présenter l'estimation, son IC à 95 % **et** la p-value
+- `gtsummary` pour les tableaux à publier
 
 **Projet de la semaine** : `projet/projet-initiation.md`
 **Quiz** : `quiz/quiz-initiation.md`

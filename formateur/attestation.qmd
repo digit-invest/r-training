@@ -1,0 +1,70 @@
+---
+title: "Attestation de formation"
+format:
+  html:
+    embed-resources: true
+  docx: default
+lang: fr
+params:
+  participant: "Prénom Nom"
+  palier: "Palier 1 — Initiation"
+  date_debut: "2027-01-11"
+  date_fin: "2027-01-15"
+  duree_heures: 30
+  formateur: "Nom du formateur"
+  organisme: "Nom de l'organisme"
+  lieu: "Ville"
+execute:
+  echo: false
+---
+
+```{r}
+objectifs <- list(
+  "Palier 1 — Initiation" = c(
+    "importer, explorer et manipuler des données avec R et le tidyverse",
+    "produire des graphiques avec ggplot2",
+    "réaliser des statistiques descriptives et des tests statistiques simples"),
+  "Palier 2 — Intermédiaire" = c(
+    "nettoyer et restructurer des données, écrire des fonctions",
+    "ajuster et interpréter des modèles de régression et de survie",
+    "produire des rapports reproductibles avec Quarto"),
+  "Palier 3 — Expert" = c(
+    "maîtriser le fonctionnement avancé de R et optimiser du code",
+    "créer, documenter et tester un package R",
+    "ajuster des modèles avancés et déployer une application Shiny")
+)
+fmt <- function(d) format(as.Date(d), "%d/%m/%Y")
+obj <- objectifs[[params$palier]]
+if (is.null(obj)) obj <- objectifs[[1]]
+```
+
+Je soussigné·e, **`r params$formateur`**, représentant **`r params$organisme`**, atteste que
+
+::: {style="text-align:center; font-size:1.4em; margin:1.5em 0;"}
+**`r params$participant`**
+:::
+
+a suivi la formation **« Analyse de données en santé publique avec R — `r params$palier` »**,
+du `r fmt(params$date_debut)` au `r fmt(params$date_fin)`, d'une durée de `r params$duree_heures` heures.
+
+À l'issue de cette formation, le ou la participant·e est en mesure de :
+
+```{r}
+#| results: asis
+cat(paste0("- ", obj, collapse = "\n"))
+```
+
+Fait à `r params$lieu`, le `r fmt(params$date_fin)`.
+
+Signature :
+
+<!--
+Produire une attestation par participant :
+participants <- read.csv("participants.csv")   # colonnes participant, palier
+for (i in seq_len(nrow(participants))) {
+  quarto::quarto_render("formateur/attestation.qmd", output_format = "docx",
+    output_file = paste0("attestation_", gsub(" ", "_", participants$participant[i]), ".docx"),
+    execute_params = list(participant = participants$participant[i],
+                          palier = participants$palier[i]))
+}
+-->

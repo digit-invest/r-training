@@ -1,0 +1,299 @@
+---
+title: "J6 — Cartographie et données manquantes"
+subtitle: "Palier 2 · Intermédiaire · module complémentaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+**Matin : cartographie épidémiologique**
+
+- Lire et manipuler des données géographiques avec `sf`
+- Joindre des indicateurs à un fond de carte
+- Réaliser des cartes choroplèthes et de symboles proportionnels correctes
+
+**Après-midi : données manquantes**
+
+- Décrire les données manquantes et leurs mécanismes (MCAR, MAR, MNAR)
+- Mesurer le biais d'une analyse en cas complets
+- Réaliser une imputation multiple avec `mice` et combiner les résultats
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(ggplot2)
+library(sf)
+```
+
+# Partie 1 — Cartographie
+
+## Les données géographiques avec `sf`
+
+Un objet `sf` est un **data frame** avec une colonne `geometry` : on peut lui appliquer les verbes de `dplyr`.
+
+```{r}
+regions_sf <- st_read(here::here("donnees", "regions.gpkg"), quiet = TRUE)
+regions_sf
+st_crs(regions_sf)$input
+```
+
+Formats courants : GeoPackage (`.gpkg`, recommandé), Shapefile (`.shp` + fichiers associés), GeoJSON.
+Fonds de carte réels : [IGN Admin Express](https://geoservices.ign.fr/adminexpress), package `CARTElette`, ou `happign`.
+
+## Systèmes de coordonnées
+
+- **EPSG:4326** (WGS 84) : longitude / latitude en degrés, celui du GPS et du web
+- **EPSG:2154** (Lambert-93) : projection officielle de la France métropolitaine, en mètres
+
+```{r}
+#| eval: false
+st_transform(regions_sf, 4326)   # changer de projection
+```
+
+Calculer des surfaces et des distances **dans une projection en mètres**.
+
+## Une première carte
+
+```{r}
+ggplot(regions_sf) +
+  geom_sf(fill = "grey90", colour = "white") +
+  geom_sf_text(aes(label = region)) +
+  theme_void()
+```
+
+## Joindre des indicateurs
+
+```{r}
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+indic <- patients |>
+  group_by(region) |>
+  summarise(evenements = sum(evenement_cv), pa = sum(delai_suivi_jours) / 365.25) |>
+  mutate(taux_1000pa = 1000 * evenements / pa)
+
+carte <- regions_sf |> left_join(indic, by = "region")   # l'objet sf à gauche !
+```
+
+::: callout-warning
+Mettre l'objet `sf` **à gauche** de la jointure, sinon le résultat perd sa classe `sf`.
+:::
+
+## Carte choroplèthe
+
+Pour des **taux** (jamais des effectifs bruts : une grande région aurait toujours l'air « pire »).
+
+```{r}
+ggplot(carte) +
+  geom_sf(aes(fill = taux_1000pa), colour = "white") +
+  geom_sf_text(aes(label = sprintf("%s\n%.1f", region, taux_1000pa)), size = 3.5) +
+  scale_fill_distiller(palette = "Reds", direction = 1, name = "Taux\n/1 000 PA") +
+  labs(title = "Incidence des événements cardiovasculaires",
+       caption = "Source : cohorte simulée") +
+  theme_void()
+```
+
+## Discrétiser : choisir les classes
+
+```{r}
+library(classInt)
+grippe <- read_csv(here::here("donnees", "surveillance_grippe.csv"), show_col_types = FALSE)
+ta <- grippe |>
+  group_by(saison, region) |>
+  summarise(ta = sum(cas) / first(population) * 1e5, .groups = "drop")
+classIntervals(ta$ta, n = 4, style = "quantile")$brks
+classIntervals(ta$ta, n = 4, style = "jenks")$brks
+```
+
+- **Quantiles** : classes d'effectifs égaux, bon pour comparer des rangs
+- **Jenks** : classes « naturelles », minimise la variance intra-classe
+- **Seuils métier** : les plus parlants (seuil épidémique)
+- Garder les **mêmes classes** pour comparer plusieurs cartes
+
+## Petits multiples
+
+```{r}
+breaks <- classIntervals(ta$ta, n = 5, style = "jenks")$brks
+regions_sf |>
+  left_join(ta, by = "region", relationship = "one-to-many") |>
+  mutate(classe = cut(ta, breaks, include.lowest = TRUE, dig.lab = 5)) |>
+  ggplot() +
+  geom_sf(aes(fill = classe), colour = "white") +
+  facet_wrap(~ saison) +
+  scale_fill_brewer(palette = "YlOrRd", name = "Taux d'attaque\n/100 000") +
+  theme_void()
+```
+
+## Symboles proportionnels
+
+Pour des **effectifs** : la surface du cercle est proportionnelle au nombre.
+
+```{r}
+centroides <- st_centroid(carte)
+ggplot() +
+  geom_sf(data = regions_sf, fill = "grey95", colour = "grey60") +
+  geom_sf(data = centroides, aes(size = evenements), colour = "firebrick", alpha = 0.7) +
+  scale_size_area(max_size = 20, name = "Événements CV") +
+  theme_void()
+```
+
+## Cartes interactives
+
+```{r}
+#| eval: false
+library(leaflet)
+carte |>
+  st_transform(4326) |>
+  leaflet() |>
+  addTiles() |>
+  addPolygons(fillColor = ~ colorNumeric("Reds", taux_1000pa)(taux_1000pa),
+              fillOpacity = 0.7, weight = 1, color = "white",
+              label = ~ sprintf("%s : %.1f /1 000 PA", region, taux_1000pa))
+```
+
+## Pièges de la cartographie épidémiologique
+
+- **Petits effectifs** : les taux des petites zones sont instables. Afficher les IC, regrouper, ou lisser (modèles bayésiens de type BYM, package `INLA`)
+- **Secret statistique** : ne pas cartographier des effectifs < 5 (ou < 11 selon les règles d'accès aux données)
+- **Standardiser** sur l'âge avant de comparer des territoires (palier 2, J4)
+- Toujours indiquer la **source**, la **période** et l'**unité**
+
+# Partie 2 — Données manquantes
+
+## Décrire les données manquantes
+
+```{r}
+colSums(is.na(patients))
+round(100 * colMeans(is.na(patients)), 1)
+```
+
+## Motifs de données manquantes
+
+```{r}
+#| message: false
+library(mice)
+md.pattern(patients[, c("imc", "cholesterol", "tabac", "pas")], plot = FALSE)
+```
+
+Chaque ligne est un motif ; 1 = observé, 0 = manquant.
+
+## Les trois mécanismes (Rubin)
+
+| Mécanisme | Définition | Exemple | Cas complets |
+|---|---|---|---|
+| **MCAR** | le fait d'être manquant ne dépend de rien | tube cassé au laboratoire | sans biais, mais perte de puissance |
+| **MAR** | dépend de variables **observées** | le cholestérol est moins dosé chez les jeunes | souvent biaisé |
+| **MNAR** | dépend de la valeur **manquante elle-même** | les gros fumeurs ne déclarent pas leur consommation | biaisé ; analyses de sensibilité |
+
+On ne peut pas distinguer MAR et MNAR à partir des données : c'est une hypothèse à argumenter.
+
+## Explorer le mécanisme
+
+Le fait que le cholestérol manque est-il lié aux autres variables ?
+
+```{r}
+patients |>
+  mutate(chol_manquant = is.na(cholesterol)) |>
+  group_by(chol_manquant) |>
+  summarise(n = n(), age_moyen = mean(age), pct_diabete = 100 * mean(diabete))
+```
+
+```{r}
+glm(is.na(cholesterol) ~ age + sexe + diabete + pas, data = patients, family = binomial) |>
+  broom::tidy(exponentiate = TRUE) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3)))
+```
+
+Les manquants sont plus jeunes et moins souvent diabétiques : **pas MCAR**.
+
+## Les mauvaises solutions
+
+- **Supprimer les lignes** (cas complets, comportement par défaut de `lm()`, `glm()`, `coxph()`) : perte d'effectif, biais si non MCAR
+- **Remplacer par la moyenne** : réduit artificiellement la variance, fausse les corrélations
+- **Catégorie « manquant »** pour une variable de confusion : biaisée en général
+
+## L'imputation multiple
+
+1. **Imputer** *m* fois les valeurs manquantes, en tirant dans leur distribution prédictive (→ *m* jeux complets différents)
+2. **Analyser** chaque jeu complet avec le même modèle
+3. **Combiner** les *m* estimations avec les **règles de Rubin** : la variance totale intègre l'incertitude due aux manquants
+
+`mice` : *Multivariate Imputation by Chained Equations*, chaque variable est imputée par un modèle adapté à son type.
+
+## Préparer les variables
+
+```{r}
+d <- patients |>
+  mutate(sexe = factor(sexe),
+         tabac = factor(tabac, levels = c("Jamais", "Ancien", "Actuel")),
+         activite_physique = factor(activite_physique),
+         region = factor(region),
+         log_temps = log(delai_suivi_jours)) |>
+  select(age, sexe, region, imc, pas, cholesterol, diabete, tabac,
+         activite_physique, evenement_cv, delai_suivi_jours, log_temps)
+```
+
+::: callout-tip
+Pour un modèle de survie, inclure **l'indicateur d'événement** et une fonction du **temps** comme prédicteurs de l'imputation (White & Royston, 2009). Plus précis encore : `nelsonaalen()` de `mice`.
+:::
+
+## Imputer
+
+```{r}
+meth <- make.method(d)
+meth
+pred <- make.predictorMatrix(d)
+pred[, "delai_suivi_jours"] <- 0    # on utilise log_temps à la place
+imp <- mice(d, m = 10, method = meth, predictorMatrix = pred,
+            maxit = 10, seed = 2026, printFlag = FALSE)
+```
+
+`pmm` (*predictive mean matching*) pour les variables continues, `polyreg` pour les facteurs à plus de deux modalités.
+
+## Diagnostiquer l'imputation
+
+```{r}
+#| fig-height: 4
+densityplot(imp, ~ cholesterol)
+```
+
+Les valeurs imputées (rouge) peuvent différer des observées (bleu) : c'est **attendu** sous MAR.
+`plot(imp)` vérifie la convergence des chaînes.
+
+## Analyser et combiner
+
+```{r}
+library(survival)
+ajust <- with(imp, coxph(Surv(delai_suivi_jours, evenement_cv) ~ age + sexe + pas +
+                           diabete + cholesterol + tabac))
+res_mi <- summary(pool(ajust), conf.int = TRUE, exponentiate = TRUE)
+res_mi[, c("term", "estimate", "2.5 %", "97.5 %")]
+```
+
+## Comparer avec les cas complets
+
+```{r}
+cc <- coxph(Surv(delai_suivi_jours, evenement_cv) ~ age + sexe + pas + diabete +
+              cholesterol + tabac, data = d)
+data.frame(
+  terme = names(coef(cc)),
+  HR_cas_complets = round(exp(coef(cc)), 3),
+  HR_imputation = round(res_mi$estimate, 3),
+  n_cas_complets = cc$n
+)
+```
+
+Les cas complets n'utilisent que `r cc$n` patients sur `r nrow(d)`.
+
+## Rapporter une analyse avec imputation
+
+- Proportion de manquants par variable
+- Hypothèse retenue (MAR) et arguments
+- Modèle d'imputation : variables, méthodes, nombre d'imputations (*m* ≥ % de manquants est une bonne règle)
+- Résultats principaux **et** analyse en cas complets en sensibilité
+
+**Exercices** : `exercices/J6-exercices.md`

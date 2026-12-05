@@ -13,3 +13,4 @@ _targets/
 renv/library/
 *.Rcheck/
 *.tar.gz
+Rplots.pdf

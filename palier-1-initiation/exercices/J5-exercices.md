@@ -31,3 +31,13 @@ Importez `donnees/epidemie_gastro.csv`.
 
 1. Calculez la matrice de corrélation entre âge, IMC, PAS et cholestérol (`use = "complete.obs"`).
 2. Testez chaque paire avec `cor.test()` et ajustez les p-values avec la méthode de Holm.
+
+## Exercice 6 ★★ — « Table 1 » avec gtsummary
+
+Corrigé : [`corriges/J5-corrige-gtsummary.R`](../corriges/J5-corrige-gtsummary.R).
+
+1. Avec `gtsummary::tbl_summary()`, produisez le tableau descriptif de la cohorte selon la survenue d'un événement cardiovasculaire : âge, sexe, région, IMC, PAS, cholestérol, diabète, tabac, activité physique.
+2. Donnez des étiquettes en français et affichez moyenne (écart-type) pour l'âge et la PAS, médiane [IIQ] pour les autres variables continues.
+3. Ajoutez une colonne « Total », les p-values et le nombre de valeurs manquantes.
+4. Exportez le tableau au format Word (`.docx`).
+5. Comparez avec le tableau construit à la main dans le projet : quels sont les avantages et les limites de chaque approche ?

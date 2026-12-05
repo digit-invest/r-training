@@ -16,13 +16,15 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 
 **Objectif général** : devenir autonome pour une analyse descriptive simple dans RStudio.
 
+**Avant la formation (30 min)** : [module J0 — préparer son poste](palier-1-initiation/cours/J0-installation.qmd), puis `source("outils/verifier_installation.R")`.
+
 | Jour | Matin (cours + démonstration) | Après-midi (pratique) | Supports |
 |---|---|---|---|
 | **J1** Premiers pas | Pourquoi R en santé publique ; installation de R et RStudio ; interface ; projets RStudio ; la console et les scripts ; objets et affectation ; types (numérique, caractère, logique) ; opérateurs ; fonctions et arguments ; obtenir de l'aide | Calculs d'indicateurs (IMC, taux d'incidence) ; vecteurs ; premières fonctions de base | [Cours J1](palier-1-initiation/cours/J1-premiers-pas.qmd) · [Exercices J1](palier-1-initiation/exercices/J1-exercices.md) |
 | **J2** Structures et import | Vecteurs, facteurs, listes, data frames ; indexation `[ ]`, `$` ; valeurs manquantes `NA` ; packages ; importer un CSV avec `readr` ; explorer : `str()`, `summary()`, `head()` | Import et exploration de la cohorte `patients.csv` | [Cours J2](palier-1-initiation/cours/J2-structures-import.qmd) · [Exercices J2](palier-1-initiation/exercices/J2-exercices.md) |
 | **J3** Manipuler avec dplyr | Le *tidyverse* ; le pipe `|>` ; `filter()`, `select()`, `mutate()`, `arrange()`, `summarise()`, `group_by()`, `count()` ; `case_when()` | Construire des indicateurs par région, par sexe et par tranche d'âge | [Cours J3](palier-1-initiation/cours/J3-dplyr.qmd) · [Exercices J3](palier-1-initiation/exercices/J3-exercices.md) |
 | **J4** Visualiser avec ggplot2 | Grammaire des graphiques ; histogrammes, boîtes à moustaches, barres, nuages de points, courbes ; facettes ; thèmes et titres ; exporter avec `ggsave()` | Graphiques de la cohorte ; courbe de surveillance de la grippe | [Cours J4](palier-1-initiation/cours/J4-ggplot2.qmd) · [Exercices J4](palier-1-initiation/exercices/J4-exercices.md) |
-| **J5** Décrire et tester | Statistiques descriptives ; tableaux de contingence ; intervalles de confiance ; test t, Wilcoxon, χ², Fisher, corrélation ; bien lire une p-value | **Projet** : rapport descriptif de la cohorte ; **quiz** de fin de semaine | [Cours J5](palier-1-initiation/cours/J5-statistiques.qmd) · [Projet](palier-1-initiation/projet/projet-initiation.md) · [Quiz](palier-1-initiation/quiz/quiz-initiation.md) |
+| **J5** Décrire et tester | Statistiques descriptives ; tableaux de contingence ; intervalles de confiance ; test t, Wilcoxon, χ², Fisher, corrélation ; bien lire une p-value ; tableaux de publication avec `gtsummary` et export Word | **Projet** : rapport descriptif de la cohorte ; **quiz** de fin de semaine | [Cours J5](palier-1-initiation/cours/J5-statistiques.qmd) · [Projet](palier-1-initiation/projet/projet-initiation.md) · [Quiz](palier-1-initiation/quiz/quiz-initiation.md) |
 
 **Évaluation** : quiz (20 questions, seuil de réussite 70 %) et projet rendu sous forme de script commenté.
 
@@ -40,6 +42,8 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 | **J4** Méthodes épidémiologiques | Incidence, prévalence, taux standardisés ; courbe épidémique ; investigation d'épidémie (RR par aliment) ; analyse de survie : Kaplan-Meier, log-rank, modèle de Cox | Survie de la cohorte ; analyse de l'épidémie de gastro-entérite | [Cours J4](palier-2-intermediaire/cours/J4-epidemiologie.qmd) · [Exercices J4](palier-2-intermediaire/exercices/J4-exercices.md) |
 | **J5** Rapports reproductibles | Quarto / R Markdown ; blocs de code et options ; tableaux avec `knitr::kable()` ; paramètres ; bonnes pratiques d'organisation de projet | **Projet** : rapport d'investigation d'épidémie ; **quiz** | [Cours J5](palier-2-intermediaire/cours/J5-rapports.qmd) · [Projet](palier-2-intermediaire/projet/projet-intermediaire.md) · [Quiz](palier-2-intermediaire/quiz/quiz-intermediaire.md) |
 
+| **J6** *(module complémentaire)* Cartographie et données manquantes | Données géographiques avec `sf` ; cartes choroplèthes et symboles proportionnels ; discrétisation ; pièges (petits effectifs, secret statistique) | Mécanismes MCAR / MAR / MNAR ; imputation multiple avec `mice` ; règles de Rubin ; comparaison aux cas complets | [Cours J6](palier-2-intermediaire/cours/J6-cartographie-donnees-manquantes.qmd) · [Exercices J6](palier-2-intermediaire/exercices/J6-exercices.md) |
+
 **Évaluation** : quiz (20 questions, seuil 70 %) et rapport Quarto reproductible.
 
 ---
@@ -56,6 +60,8 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 | **J4** Modèles avancés | Régression de Poisson et binomiale négative pour des comptages ; modèles mixtes (`lme4`) ; modèles additifs (`mgcv`) ; bootstrap et validation croisée ; pondération par score de propension | Modélisation de la grippe ; analyse longitudinale de l'essai multicentrique ; effet causal du tabac | [Cours J4](palier-3-expert/cours/J4-modeles-avances.qmd) · [Exercices J4](palier-3-expert/exercices/J4-exercices.md) |
 | **J5** Mise en production | Applications Shiny (réactivité, modules) ; pipelines reproductibles avec `targets` ; journalisation ; déploiement | **Projet** : tableau de bord de surveillance + package testé ; **quiz** | [Cours J5](palier-3-expert/cours/J5-production.qmd) · [Projet](palier-3-expert/projet/projet-expert.md) · [Quiz](palier-3-expert/quiz/quiz-expert.md) |
 
+| **J6** *(module complémentaire)* Maladies transmissibles et détection | R₀, Rt et intervalle sériel ; estimation de Rt avec `EpiEstim` ; modèles SIR / SEIR avec `deSolve` ; scénarios d'intervention | Décomposition saisonnière ; seuil de Serfling ; algorithme de Farrington (`surveillance`) ; évaluation des alertes ; `episurv::detecter_exces()` | [Cours J6](palier-3-expert/cours/J6-maladies-transmissibles.qmd) · [Exercices J6](palier-3-expert/exercices/J6-exercices.md) |
+
 **Évaluation** : quiz (20 questions, seuil 70 %) et projet (package qui passe `R CMD check` + application Shiny).
 
 ---
@@ -67,6 +73,14 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 - **Corrigés** : un script R exécutable par jour, dans `corriges/`. Tous les corrigés sont testés automatiquement.
 - **Projets** : un projet de synthèse par palier, avec grille d'évaluation et corrigé.
 - **Quiz** : 20 questions à choix multiples par palier, réponses commentées repliables.
+
+## Modules complémentaires
+
+Chaque palier tient en une semaine de 5 jours. Les journées **J6** sont des modules complémentaires : à ajouter en sixième jour, à proposer en session séparée, ou à substituer à une journée selon le public (voir les guides du formateur).
+
+## Espace formateur
+
+Le dossier [`formateur/`](formateur/) contient les guides d'animation par palier (minutage, messages clés, erreurs fréquentes, variantes), un test de positionnement, des évaluations avant / après, un questionnaire de satisfaction et un modèle d'attestation.
 
 ## Logiciels
 

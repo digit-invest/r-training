@@ -1,6 +1,6 @@
 Package: episurv
 Title: Indicateurs Pour la Surveillance Epidemiologique
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Formation", "R", email = "formation@exemple.fr", role = c("aut", "cre"))
 Description: Fonctions pedagogiques pour calculer des taux d'incidence avec
     intervalles de confiance exacts, des taux standardises par methode directe,

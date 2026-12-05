@@ -24,7 +24,7 @@ palier-X/
 
 ## Données
 
-Le dossier [`donnees/`](donnees/) contient cinq jeux de données **entièrement simulés** (aucune donnée réelle de patient) :
+Le dossier [`donnees/`](donnees/) contient des jeux de données **entièrement simulés** (aucune donnée réelle de patient) :
 
 | Fichier | Description |
 |---|---|
@@ -33,15 +33,23 @@ Le dossier [`donnees/`](donnees/) contient cinq jeux de données **entièrement 
 | `epidemie_gastro.csv` | liste linéaire d'une épidémie de gastro-entérite après un repas (avec erreurs de saisie à nettoyer) |
 | `essai_hta.csv` | essai randomisé multicentrique d'un antihypertenseur, mesures répétées |
 | `regions.csv` | population et structure d'âge des 5 régions fictives |
+| `regions.gpkg` | fond de carte des 5 régions fictives (Lambert-93) |
+| `epidemie_respiratoire.csv` | incidence quotidienne d'une épidémie respiratoire, avec le Rt réel simulé |
+| `surveillance_salmonellose.csv` | 7 années de cas hebdomadaires, avec 6 épidémies injectées à détecter |
 
-Ils sont régénérés à l'identique par `Rscript donnees/generer_donnees.R`.
+Ils sont régénérés à l'identique par `Rscript donnees/generer_donnees.R` (et `donnees/generer_carte.R` pour le fond de carte).
 
 ## Démarrer
 
+0. Suivre le module [J0 — préparer son poste](palier-1-initiation/cours/J0-installation.qmd).
 1. Installer [R](https://cran.r-project.org/) (≥ 4.3), [RStudio](https://posit.co/download/rstudio-desktop/) et [Quarto](https://quarto.org/).
 2. Cloner ce dépôt et ouvrir `r-training.Rproj`.
-3. Installer les packages : `source("installation.R")`.
+3. Installer les packages : `source("installation.R")`, puis vérifier : `source("outils/verifier_installation.R")`.
 4. Rendre un cours en diapositives : `quarto render palier-1-initiation/cours/J1-premiers-pas.qmd --to revealjs`.
+
+## Formateurs
+
+Voir l'[espace formateur](formateur/) : guides d'animation, test de positionnement, évaluations, attestation.
 
 ## Vérification automatique
 
