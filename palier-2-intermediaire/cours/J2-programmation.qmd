@@ -1,0 +1,162 @@
+---
+title: "J2 — Programmer en R"
+subtitle: "Palier 2 · Intermédiaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Écrire ses propres fonctions
+- Utiliser conditions et boucles
+- Remplacer les boucles par `purrr::map()`
+- Écrire du code défensif
+
+```{r}
+#| message: false
+library(dplyr)
+library(purrr)
+library(readr)
+```
+
+## Pourquoi écrire des fonctions ?
+
+Règle : si vous copiez-collez un bloc de code **plus de deux fois**, écrivez une fonction.
+
+- moins d'erreurs de copier-coller
+- code plus court et plus lisible
+- une seule correction en cas de bug
+
+## Anatomie d'une fonction
+
+```{r}
+taux_incidence <- function(cas, population, pour = 1e5) {
+  cas / population * pour
+}
+taux_incidence(342, 1250000)
+taux_incidence(342, 1250000, pour = 1000)
+```
+
+- Les arguments peuvent avoir des valeurs par défaut
+- La dernière expression évaluée est renvoyée (ou `return()` explicite)
+
+## Renvoyer plusieurs valeurs
+
+```{r}
+taux_ic <- function(cas, population, pour = 1e5, niveau = 0.95) {
+  ic <- poisson.test(cas, population, conf.level = niveau)$conf.int
+  data.frame(
+    taux = cas / population * pour,
+    ic_bas = ic[1] * pour,
+    ic_haut = ic[2] * pour
+  )
+}
+taux_ic(342, 1250000)
+```
+
+## Conditions
+
+```{r}
+classer_imc <- function(imc) {
+  if (is.na(imc)) {
+    NA_character_
+  } else if (imc < 18.5) {
+    "Maigreur"
+  } else if (imc < 25) {
+    "Normal"
+  } else {
+    "Surpoids ou obésité"
+  }
+}
+classer_imc(23)
+```
+
+::: callout-warning
+`if` n'accepte qu'**une** valeur. Pour un vecteur, utilisez `ifelse()`, `if_else()` ou `case_when()`.
+:::
+
+## Code défensif
+
+```{r}
+#| error: true
+taux_incidence <- function(cas, population, pour = 1e5) {
+  stopifnot(is.numeric(cas), is.numeric(population))
+  if (any(population <= 0)) stop("La population doit être strictement positive.")
+  if (any(cas > population)) warning("Plus de cas que d'habitants : vérifiez les données.")
+  cas / population * pour
+}
+taux_incidence(10, 0)
+```
+
+## Boucles `for`
+
+```{r}
+regions <- c("Nord", "Sud", "Est")
+for (r in regions) {
+  cat("Traitement de la région", r, "\n")
+}
+
+resultats <- numeric(length(regions))   # pré-allouer !
+for (i in seq_along(regions)) {
+  resultats[i] <- nchar(regions[i])
+}
+resultats
+```
+
+## `purrr::map()` : appliquer une fonction à chaque élément
+
+```{r}
+map(1:3, function(x) x^2)
+map_dbl(1:3, \(x) x^2)          # \(x) est un raccourci pour function(x)
+map_chr(c(17, 24, 31), classer_imc)
+```
+
+| Fonction | Renvoie |
+|---|---|
+| `map()` | une liste |
+| `map_dbl()`, `map_int()`, `map_chr()`, `map_lgl()` | un vecteur du type indiqué |
+| `map2()` | itère sur deux vecteurs en parallèle |
+| `list_rbind()` | empile une liste de data frames |
+
+## Un cas réel : un modèle par région
+
+```{r}
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+patients |>
+  split(~ region) |>
+  map(\(d) lm(pas ~ age, data = d)) |>
+  map_dbl(\(m) coef(m)["age"])
+```
+
+## Lire plusieurs fichiers
+
+```{r}
+#| eval: false
+fichiers <- list.files("donnees/brutes", pattern = "\\.csv$", full.names = TRUE)
+tout <- fichiers |>
+  set_names(basename) |>
+  map(read_csv) |>
+  list_rbind(names_to = "fichier")
+```
+
+## Appliquer une fonction à plusieurs colonnes : `across()`
+
+```{r}
+patients |>
+  group_by(sexe) |>
+  summarise(across(c(age, imc, pas), \(x) mean(x, na.rm = TRUE)))
+```
+
+## Organiser ses fonctions
+
+- Un fichier `R/fonctions.R` chargé par `source("R/fonctions.R")`
+- Un nom = un verbe (`calculer_taux()`, `nettoyer_sexe()`)
+- Documenter les arguments en commentaire au-dessus de la fonction
+
+Au palier 3, nous transformerons ces fonctions en **package**.
+
+**Exercices** : `exercices/J2-exercices.md`

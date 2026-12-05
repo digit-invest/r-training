@@ -1,0 +1,169 @@
+---
+title: "J2 — Structures de données et import"
+subtitle: "Palier 1 · Initiation"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Connaître les structures : vecteur, facteur, liste, data frame
+- Sélectionner des éléments avec `[ ]` et `$`
+- Gérer les valeurs manquantes `NA`
+- Installer et charger des packages
+- Importer et explorer un fichier CSV
+
+## Les facteurs
+
+Variables **catégorielles** avec un ensemble fini de modalités (niveaux).
+
+```{r}
+tabac <- c("Jamais", "Actuel", "Ancien", "Jamais", "Actuel")
+tabac_f <- factor(tabac, levels = c("Jamais", "Ancien", "Actuel"))
+tabac_f
+levels(tabac_f)
+table(tabac_f)
+```
+
+L'ordre des niveaux détermine l'ordre dans les tableaux, les graphiques et la **modalité de référence** des modèles.
+
+## Les listes
+
+Une liste peut contenir des éléments de types et de tailles différents.
+
+```{r}
+etude <- list(
+  nom = "Cohorte CV",
+  effectif = 800,
+  regions = c("Nord", "Sud", "Est", "Ouest", "Centre")
+)
+etude$nom
+etude[["regions"]][2]
+str(etude)
+```
+
+## Le data frame
+
+Un tableau : chaque **colonne** est un vecteur (une variable), chaque **ligne** une observation.
+
+```{r}
+df <- data.frame(
+  id   = c("A", "B", "C", "D"),
+  age  = c(34, 71, 52, 18),
+  sexe = c("F", "H", "F", "H"),
+  malade = c(TRUE, FALSE, TRUE, FALSE)
+)
+df
+dim(df)
+names(df)
+```
+
+## Indexer un data frame
+
+`df[lignes, colonnes]`
+
+```{r}
+df$age                 # une colonne (vecteur)
+df[2, ]                # 2e ligne
+df[, c("id", "age")]   # deux colonnes
+df[df$age > 50, ]      # lignes qui vérifient une condition
+mean(df$age)
+```
+
+## Les valeurs manquantes
+
+```{r}
+pas <- c(128, 145, NA, 160, 132)
+mean(pas)
+mean(pas, na.rm = TRUE)
+is.na(pas)
+sum(is.na(pas))
+```
+
+::: callout-important
+`NA == NA` renvoie `NA`, pas `TRUE`. Utilisez toujours `is.na()`.
+:::
+
+## Les packages
+
+```{r}
+#| eval: false
+install.packages("readr")   # une seule fois par ordinateur
+library(readr)              # à chaque session
+```
+
+Le **tidyverse** regroupe `readr`, `dplyr`, `ggplot2`, `tidyr`, `stringr`, `forcats`, `lubridate`, `purrr`…
+
+```{r}
+#| eval: false
+install.packages("tidyverse")
+library(tidyverse)
+```
+
+## Importer un CSV
+
+```{r}
+#| message: false
+library(readr)
+patients <- read_csv(here::here("donnees", "patients.csv"))
+```
+
+- `read_csv()` : séparateur virgule, point décimal
+- `read_csv2()` : séparateur point-virgule, virgule décimale (format Excel français)
+- `readxl::read_excel()` pour les fichiers `.xlsx`, `haven::read_sas()` / `read_dta()` / `read_sav()` pour SAS, Stata, SPSS
+
+`here::here()` construit le chemin à partir de la racine du projet.
+
+## Explorer les données
+
+```{r}
+dim(patients)
+head(patients, 3)
+```
+
+## Structure et résumé
+
+```{r}
+str(patients[, 1:6])
+summary(patients$age)
+```
+
+## Variables catégorielles
+
+```{r}
+table(patients$region)
+table(patients$sexe, patients$diabete)
+prop.table(table(patients$tabac, useNA = "ifany"))
+```
+
+## Créer et modifier des colonnes (R de base)
+
+```{r}
+patients$age_65 <- patients$age >= 65
+patients$obese  <- patients$imc >= 30
+mean(patients$obese, na.rm = TRUE)   # proportion d'obèses
+```
+
+Demain, nous ferons la même chose plus lisiblement avec `dplyr`.
+
+## Exporter
+
+```{r}
+#| eval: false
+write_csv(patients, "resultats/patients_enrichi.csv")
+write_csv2(patients, "resultats/patients_excel.csv")  # pour Excel en français
+saveRDS(patients, "resultats/patients.rds")           # format R, garde les types
+```
+
+## À retenir
+
+- Le data frame est la structure centrale de l'analyse
+- `$` pour une colonne, `[lignes, colonnes]` pour un sous-ensemble
+- `na.rm = TRUE` pour ignorer les `NA` dans les calculs
+- `read_csv()` + `str()` + `summary()` : le trio de départ de toute analyse
+
+**Exercices** : `exercices/J2-exercices.md`

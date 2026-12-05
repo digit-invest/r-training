@@ -1,0 +1,147 @@
+---
+title: "J5 — Décrire et tester"
+subtitle: "Palier 1 · Initiation"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Produire un tableau descriptif
+- Calculer des intervalles de confiance
+- Choisir et interpréter un test statistique simple
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+patients <- read_csv(here::here("donnees", "patients.csv"))
+```
+
+## Variables quantitatives
+
+```{r}
+patients |>
+  summarise(
+    moyenne = mean(pas), ecart_type = sd(pas),
+    mediane = median(pas),
+    q1 = quantile(pas, 0.25), q3 = quantile(pas, 0.75),
+    min = min(pas), max = max(pas)
+  )
+```
+
+Moyenne (écart-type) si la distribution est symétrique ; médiane [Q1–Q3] sinon.
+
+## Variables qualitatives
+
+```{r}
+tab <- table(patients$tabac, useNA = "ifany")
+cbind(effectif = tab, pourcentage = round(100 * prop.table(tab), 1))
+```
+
+## Intervalle de confiance d'une moyenne
+
+```{r}
+t.test(patients$pas)$conf.int
+```
+
+## Intervalle de confiance d'une proportion
+
+```{r}
+n_diab <- sum(patients$diabete)
+binom.test(n_diab, nrow(patients))$conf.int   # méthode exacte
+prop.test(n_diab, nrow(patients))$conf.int    # approximation (Wilson)
+```
+
+## La logique d'un test
+
+1. **H0** : pas de différence (ou pas d'association)
+2. On calcule une statistique de test à partir des données
+3. **p-value** : probabilité d'observer un résultat au moins aussi extrême **si H0 est vraie**
+4. Si p < α (souvent 0,05), on rejette H0
+
+::: callout-warning
+Une p-value n'est **pas** la probabilité que H0 soit vraie, et elle ne mesure pas la taille de l'effet.
+Rapportez toujours l'effet et son intervalle de confiance.
+:::
+
+## Quel test choisir ?
+
+| Comparer | Conditions | Test | Fonction |
+|---|---|---|---|
+| 2 moyennes | distribution ≈ normale ou n grand | t de Student / Welch | `t.test()` |
+| 2 distributions | petits effectifs, asymétrie | Wilcoxon-Mann-Whitney | `wilcox.test()` |
+| > 2 moyennes | | ANOVA | `aov()` |
+| 2 variables qualitatives | effectifs attendus ≥ 5 | χ² | `chisq.test()` |
+| 2 variables qualitatives | petits effectifs | exact de Fisher | `fisher.test()` |
+| 2 quantitatives | | corrélation | `cor.test()` |
+
+## Test t : PAS selon le sexe
+
+```{r}
+t.test(pas ~ sexe, data = patients)
+```
+
+## Wilcoxon
+
+```{r}
+wilcox.test(imc ~ diabete, data = patients)
+```
+
+## Khi-deux : diabète selon le tabac
+
+```{r}
+tab <- table(patients$tabac, patients$diabete)
+tab
+chisq.test(tab)
+```
+
+## Fisher sur un petit échantillon
+
+```{r}
+petit <- matrix(c(7, 2, 3, 8), nrow = 2,
+                dimnames = list(expose = c("oui", "non"), malade = c("oui", "non")))
+fisher.test(petit)
+```
+
+## Corrélation
+
+```{r}
+cor.test(patients$age, patients$pas, method = "pearson")
+```
+
+## Tableau descriptif par groupe
+
+```{r}
+patients |>
+  group_by(diabete) |>
+  summarise(
+    n = n(),
+    age = sprintf("%.1f (%.1f)", mean(age), sd(age)),
+    pas = sprintf("%.0f (%.0f)", mean(pas), sd(pas)),
+    hommes = sprintf("%d (%.0f %%)", sum(sexe == "H"), 100 * mean(sexe == "H"))
+  )
+```
+
+Au palier 2, nous automatiserons ce type de tableau dans un rapport Quarto.
+
+## Tests multiples
+
+Plus on fait de tests, plus on risque un faux positif. Avec 20 tests indépendants à 5 %, on attend un résultat « significatif » par hasard.
+
+```{r}
+p.adjust(c(0.01, 0.04, 0.03, 0.20), method = "holm")
+```
+
+## À retenir
+
+- Décrire avant de tester
+- Choisir le test selon le type des variables et les effectifs
+- Présenter l'estimation, son IC à 95 % **et** la p-value
+
+**Projet de la semaine** : `projet/projet-initiation.md`
+**Quiz** : `quiz/quiz-initiation.md`

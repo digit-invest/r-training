@@ -1,0 +1,184 @@
+---
+title: "J5 — Mise en production"
+subtitle: "Palier 3 · Expert"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Construire une application Shiny réactive
+- Structurer une application avec des modules
+- Automatiser un pipeline avec `targets`
+- Journaliser, gérer les erreurs, déployer
+
+## Anatomie d'une application Shiny
+
+```{r}
+#| eval: false
+library(shiny)
+
+ui <- fluidPage(
+  titlePanel("Surveillance de la grippe"),
+  sidebarLayout(
+    sidebarPanel(
+      selectInput("region", "Région", choices = c("Nord", "Sud", "Est", "Ouest", "Centre")),
+      sliderInput("seuil", "Seuil épidémique", min = 50, max = 400, value = 180)
+    ),
+    mainPanel(plotOutput("courbe"), tableOutput("resume"))
+  )
+)
+
+server <- function(input, output, session) {
+  donnees <- reactive({
+    grippe |> dplyr::filter(region == input$region)
+  })
+  output$courbe <- renderPlot({
+    ggplot(donnees(), aes(rang, incidence, colour = saison)) +
+      geom_line() + geom_hline(yintercept = input$seuil, linetype = "dashed")
+  })
+  output$resume <- renderTable({
+    donnees() |> dplyr::group_by(saison) |>
+      dplyr::summarise(semaines_epidemiques = sum(incidence > input$seuil))
+  })
+}
+
+shinyApp(ui, server)
+```
+
+## La réactivité
+
+```
+input$region ──► donnees() ──► output$courbe
+                        └──► output$resume
+input$seuil  ──────────────► output$courbe, output$resume
+```
+
+- `reactive()` : calcul mis en cache, recalculé quand ses entrées changent
+- `observe()` / `observeEvent()` : effets de bord (écrire un fichier, notifier)
+- `eventReactive()` + `actionButton()` : calcul déclenché par un clic
+- `req()` : attendre qu'une entrée soit disponible
+
+## Mises en page modernes : bslib
+
+```{r}
+#| eval: false
+library(bslib)
+ui <- page_sidebar(
+  title = "Surveillance",
+  sidebar = sidebar(selectInput("region", "Région", regions)),
+  layout_columns(
+    value_box("Cas cette saison", textOutput("total")),
+    value_box("Semaine du pic", textOutput("pic"))
+  ),
+  card(card_header("Courbe"), plotOutput("courbe"))
+)
+```
+
+## Modules Shiny
+
+Un module = une paire de fonctions UI / serveur avec un **espace de noms** :
+
+```{r}
+#| eval: false
+courbeUI <- function(id) {
+  ns <- NS(id)
+  tagList(selectInput(ns("region"), "Région", regions), plotOutput(ns("graphique")))
+}
+courbeServer <- function(id, donnees) {
+  moduleServer(id, function(input, output, session) {
+    output$graphique <- renderPlot({
+      tracer_courbe(donnees(), input$region)
+    })
+  })
+}
+# Dans l'application : courbeUI("gauche"), courbeUI("droite")
+```
+
+Réutilisable, testable avec `shiny::testServer()`.
+
+## Bonnes pratiques Shiny
+
+- Toute la logique métier dans des **fonctions** (idéalement dans un package) : l'application ne fait qu'appeler
+- Charger les données une fois, hors de `server`
+- Tester la logique avec `testthat`, l'interface avec `shinytest2`
+- Frameworks de structuration : `golem`, `rhino`
+
+## Pipelines reproductibles avec targets
+
+Problème : un script de 2 000 lignes qu'on relance en entier à chaque modification.
+
+```{r}
+#| eval: false
+# _targets.R
+library(targets)
+tar_option_set(packages = c("dplyr", "readr", "ggplot2"))
+source("R/fonctions.R")
+
+list(
+  tar_target(fichier, "donnees/surveillance_grippe.csv", format = "file"),
+  tar_target(brut, read_csv(fichier)),
+  tar_target(propre, nettoyer(brut)),
+  tar_target(modele, ajuster_modele(propre)),
+  tar_target(figure, tracer(propre, modele)),
+  tar_quarto(rapport, "rapport.qmd")
+)
+```
+
+```{r}
+#| eval: false
+tar_make()         # ne recalcule que ce qui a changé
+tar_visnetwork()   # graphe des dépendances
+tar_read(modele)
+```
+
+## Gérer les erreurs et journaliser
+
+```{r}
+lire_semaine <- function(chemin) {
+  tryCatch(
+    readr::read_csv(chemin, show_col_types = FALSE),
+    error = function(e) {
+      message(format(Sys.time()), " [ERREUR] lecture impossible : ", chemin)
+      NULL
+    },
+    warning = function(w) {
+      message(format(Sys.time()), " [AVERTISSEMENT] ", conditionMessage(w))
+      suppressWarnings(readr::read_csv(chemin, show_col_types = FALSE))
+    }
+  )
+}
+is.null(lire_semaine("fichier_inexistant.csv"))
+```
+
+Packages : `logger`, `cli` (messages lisibles), `rlang::abort()` (erreurs typées).
+
+## Automatiser
+
+- **cron** (Linux / macOS) ou planificateur de tâches (Windows) : `Rscript pipeline.R`
+- **GitHub Actions** : exécution planifiée (`schedule: cron`) et publication du rapport
+- **Docker** : image `rocker/r-ver` + `renv.lock` pour figer tout l'environnement
+
+## Déployer
+
+| Cible | Pour |
+|---|---|
+| shinyapps.io | prototypes, petites applications |
+| Posit Connect | institutions : applications, rapports, API, droits d'accès |
+| Shiny Server (open source) | serveur interne |
+| Docker + cloud | contrôle total |
+| `plumber` | exposer des fonctions R en API REST |
+| Shinylive | application Shiny dans le navigateur, sans serveur |
+
+## Sécurité et données de santé
+
+- Jamais de données nominatives dans un dépôt Git
+- Secrets (mots de passe, clés) dans des variables d'environnement (`.Renviron`, ignoré par Git)
+- Respect du RGPD et des référentiels de la CNIL ; hébergeur certifié HDS pour les données de santé
+- Secret statistique : ne pas afficher de petits effectifs (< 5 ou < 11 selon les règles)
+
+**Projet** : `projet/projet-expert.md` · **Quiz** : `quiz/quiz-expert.md`

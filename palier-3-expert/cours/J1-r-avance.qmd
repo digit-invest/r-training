@@ -1,0 +1,221 @@
+---
+title: "J1 — R en profondeur"
+subtitle: "Palier 3 · Expert"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Comprendre les environnements, la portée et les fermetures
+- Maîtriser l'évaluation paresseuse
+- Programmer avec le *tidyverse* (*tidy evaluation*)
+- Créer des classes S3 et R6
+
+```{r}
+#| message: false
+library(dplyr)
+library(rlang)
+patients <- readr::read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE)
+```
+
+## Tout est objet, tout appel est une fonction
+
+```{r}
+`+`(2, 3)
+sapply(1:3, `-`, 1)
+body(function(x) x^2)
+formals(function(x, y = 2) NULL)
+```
+
+## Environnements
+
+Un environnement associe des **noms** à des **valeurs**. Chaque environnement a un **parent**.
+
+```{r}
+e <- new.env()
+assign("seuil", 180, envir = e)
+get("seuil", envir = e)
+environment()             # environnement global
+parent.env(globalenv())   # le dernier package attaché
+```
+
+## Portée lexicale
+
+Une fonction cherche les variables là où elle a été **définie**, pas là où elle est appelée.
+
+```{r}
+seuil <- 100
+f <- function() seuil
+g <- function() { seuil <- 500; f() }
+g()
+```
+
+## Fermetures (*closures*)
+
+Une fonction qui renvoie une fonction capture son environnement de création.
+
+```{r}
+fabrique_taux <- function(pour) {
+  function(cas, pop) cas / pop * pour
+}
+taux_100000 <- fabrique_taux(1e5)
+taux_1000   <- fabrique_taux(1e3)
+taux_100000(50, 250000)
+taux_1000(50, 250000)
+environment(taux_1000)$pour
+```
+
+## Fermeture avec état : un compteur
+
+```{r}
+compteur <- function() {
+  n <- 0
+  function() {
+    n <<- n + 1    # <<- modifie la variable de l'environnement parent
+    n
+  }
+}
+cpt <- compteur()
+cpt(); cpt(); cpt()
+```
+
+Usage réel : mémoïsation, générateurs d'identifiants, journalisation.
+
+## Évaluation paresseuse
+
+Les arguments ne sont évalués que lorsqu'ils sont utilisés.
+
+```{r}
+f <- function(x, y) {
+  if (missing(y)) "y absent" else x
+}
+f(stop("jamais évalué"))
+```
+
+```{r}
+fabrique <- function(x) { force(x); function() x }
+fonctions <- lapply(1:3, fabrique)
+fonctions[[2]]()
+```
+
+`force()` évite les surprises dans les fabriques de fonctions créées en boucle.
+
+## Le problème de la *tidy evaluation*
+
+```{r}
+#| error: true
+moyenne_par <- function(df, groupe, variable) {
+  df |> group_by(groupe) |> summarise(m = mean(variable))
+}
+moyenne_par(patients, region, pas)
+```
+
+dplyr cherche une colonne nommée littéralement `groupe`.
+
+## La solution : `{{ }}` (*embrace*)
+
+```{r}
+moyenne_par <- function(df, groupe, variable) {
+  df |>
+    group_by({{ groupe }}) |>
+    summarise("moy_{{ variable }}" := mean({{ variable }}, na.rm = TRUE), .groups = "drop")
+}
+moyenne_par(patients, region, pas)
+```
+
+## Noms de colonnes en chaînes : `.data` et `all_of()`
+
+```{r}
+resume_var <- function(df, var_txt) {
+  df |> summarise(moyenne = mean(.data[[var_txt]], na.rm = TRUE))
+}
+map_vars <- c("age", "imc", "pas")
+purrr::map(map_vars, \(v) resume_var(patients, v)) |> purrr::list_rbind()
+patients |> select(all_of(map_vars)) |> head(2)
+```
+
+## Plusieurs arguments : `...`
+
+```{r}
+compter_par <- function(df, ...) {
+  df |> count(...) |> mutate(pct = round(100 * n / sum(n), 1))
+}
+compter_par(patients, sexe, diabete)
+```
+
+## Expressions et métaprogrammation
+
+```{r}
+expr <- quote(mean(pas) + 1)
+class(expr)
+as.list(expr)
+eval(expr, envir = patients)
+
+formule <- reformulate(c("age", "sexe", "imc"), response = "pas")
+formule
+```
+
+`reformulate()` est le moyen le plus sûr de construire des formules par programme.
+
+## Le système S3
+
+Un objet S3 est une liste avec un attribut `class`. Les fonctions **génériques** (`print`, `summary`, `plot`) appellent la **méthode** adaptée.
+
+```{r}
+nouvel_indicateur <- function(valeur, ic, libelle, unite = "pour 100 000") {
+  stopifnot(is.numeric(valeur), length(ic) == 2)
+  structure(list(valeur = valeur, ic = ic, libelle = libelle, unite = unite),
+            class = "indicateur")
+}
+print.indicateur <- function(x, ...) {
+  cat(sprintf("%s : %.1f %s [IC 95 %% : %.1f ; %.1f]\n",
+              x$libelle, x$valeur, x$unite, x$ic[1], x$ic[2]))
+  invisible(x)
+}
+nouvel_indicateur(27.4, c(24.6, 30.4), "Incidence de la grippe")
+```
+
+## Génériques S3 personnalisés
+
+```{r}
+alerte <- function(x, ...) UseMethod("alerte")
+alerte.default <- function(x, ...) stop("Pas de méthode pour la classe ", class(x)[1])
+alerte.indicateur <- function(x, seuil, ...) x$ic[1] > seuil
+ind <- nouvel_indicateur(210, c(195, 226), "Incidence")
+alerte(ind, seuil = 180)
+```
+
+## R6 : objets mutables
+
+```{r}
+library(R6)
+Surveillance <- R6Class("Surveillance",
+  public = list(
+    region = NULL, cas = numeric(),
+    initialize = function(region) self$region <- region,
+    ajouter_semaine = function(n) {
+      self$cas <- c(self$cas, n)
+      invisible(self)          # permet le chaînage
+    },
+    total = function() sum(self$cas)
+  )
+)
+s <- Surveillance$new("Nord")
+s$ajouter_semaine(120)$ajouter_semaine(180)$total()
+```
+
+## S3, S4, R6 : lequel choisir ?
+
+| Système | Quand l'utiliser |
+|---|---|
+| S3 | la plupart des cas, simple et idiomatique |
+| S4 | validation stricte, héritage multiple (Bioconductor) |
+| R6 | état mutable : connexions, simulations, applications Shiny |
+| S7 | nouveau système unifié, à suivre |
+
+**Exercices** : `exercices/J1-exercices.md`

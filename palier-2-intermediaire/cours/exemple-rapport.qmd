@@ -1,0 +1,77 @@
+---
+title: "Bulletin de surveillance des syndromes grippaux"
+subtitle: "Région `r params$region`, saison `r params$saison`"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+lang: fr
+params:
+  region: "Nord"
+  saison: "2024-2025"
+  seuil: 180
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+#| label: preparation
+library(dplyr)
+library(ggplot2)
+library(readr)
+
+grippe <- read_csv(here::here("donnees", "surveillance_grippe.csv"), show_col_types = FALSE) |>
+  mutate(incidence = cas / population * 1e5,
+         rang = ifelse(semaine >= 40, semaine - 39, semaine + 13))
+
+reg <- grippe |> filter(region == params$region, saison == params$saison)
+pic <- reg |> slice_max(incidence, n = 1, with_ties = FALSE)
+semaines_epi <- sum(reg$incidence > params$seuil)
+```
+
+## Points clés
+
+- **`r format(sum(reg$cas), big.mark = " ")`** cas ont été signalés dans la région `r params$region` pendant la saison `r params$saison`.
+- Le pic a été atteint en **semaine `r pic$semaine`** avec **`r round(pic$incidence)`** cas pour 100 000 habitants.
+- L'incidence a dépassé le seuil épidémique (`r params$seuil` pour 100 000) pendant **`r semaines_epi` semaines**.
+
+## Évolution hebdomadaire
+
+```{r}
+#| label: fig-courbe
+#| fig-cap: "Incidence hebdomadaire comparée aux saisons précédentes"
+grippe |>
+  filter(region == params$region) |>
+  ggplot(aes(rang, incidence, colour = saison == params$saison, group = saison)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = params$seuil, linetype = "dashed") +
+  scale_colour_manual(values = c(`TRUE` = "firebrick", `FALSE` = "grey70"),
+                      labels = c(`TRUE` = params$saison, `FALSE` = "Saisons précédentes"),
+                      name = NULL) +
+  labs(x = "Semaine de la saison (1 = semaine 40)", y = "Cas pour 100 000") +
+  theme_minimal()
+```
+
+## Comparaison régionale
+
+```{r}
+#| label: tbl-regions
+#| tbl-cap: "Taux d'attaque cumulé par région"
+grippe |>
+  filter(saison == params$saison) |>
+  group_by(Région = region) |>
+  summarise(Cas = sum(cas), `Taux d'attaque /100 000` = sum(cas) / first(population) * 1e5,
+            `Incidence au pic` = max(incidence)) |>
+  arrange(desc(`Taux d'attaque /100 000`)) |>
+  knitr::kable(digits = 0, format.args = list(big.mark = " "))
+```
+
+::: {.callout-note collapse="true"}
+## Informations de session
+```{r}
+sessionInfo()
+```
+:::

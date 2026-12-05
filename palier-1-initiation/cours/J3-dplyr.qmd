@@ -1,0 +1,170 @@
+---
+title: "J3 — Manipuler les données avec dplyr"
+subtitle: "Palier 1 · Initiation"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Enchaîner les opérations avec le pipe `|>`
+- Maîtriser les 6 verbes de `dplyr`
+- Calculer des indicateurs par groupe
+- Recoder des variables avec `case_when()`
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+patients <- read_csv(here::here("donnees", "patients.csv"))
+```
+
+## Le pipe `|>`
+
+`x |> f(y)` est équivalent à `f(x, y)`. On lit « puis ».
+
+```{r}
+# Sans pipe : se lit de l'intérieur vers l'extérieur
+round(mean(patients$age), 1)
+
+# Avec pipe : se lit de gauche à droite
+patients$age |> mean() |> round(1)
+```
+
+Raccourci : **Ctrl + Maj + M**. Vous verrez aussi `%>%` (package `magrittr`), presque équivalent.
+
+## `filter()` : choisir des lignes
+
+```{r}
+patients |>
+  filter(age >= 65, sexe == "F") |>
+  nrow()
+
+patients |>
+  filter(region %in% c("Nord", "Sud") | diabete == 1) |>
+  nrow()
+
+patients |> filter(!is.na(imc)) |> nrow()
+```
+
+## `select()` : choisir des colonnes
+
+```{r}
+patients |> select(id_patient, age, sexe) |> head(3)
+patients |> select(-date_inclusion, -region) |> names()
+patients |> select(starts_with("e")) |> names()
+```
+
+## `mutate()` : créer des variables
+
+```{r}
+patients <- patients |>
+  mutate(
+    obese = imc >= 30,
+    suivi_annees = delai_suivi_jours / 365.25,
+    hta = pas >= 140
+  )
+patients |> select(imc, obese, pas, hta) |> head(4)
+```
+
+## `case_when()` : recoder en classes
+
+```{r}
+patients <- patients |>
+  mutate(classe_age = case_when(
+    age < 45 ~ "30-44",
+    age < 65 ~ "45-64",
+    age < 75 ~ "65-74",
+    TRUE     ~ "75+"
+  ))
+count(patients, classe_age)
+```
+
+Les conditions sont évaluées dans l'ordre : la première vraie l'emporte.
+
+## `arrange()` : trier
+
+```{r}
+patients |>
+  arrange(desc(pas)) |>
+  select(id_patient, age, pas) |>
+  head(5)
+```
+
+## `summarise()` : résumer
+
+```{r}
+patients |>
+  summarise(
+    n = n(),
+    age_moyen = mean(age),
+    pas_mediane = median(pas),
+    prop_diabete = mean(diabete),
+    imc_moyen = mean(imc, na.rm = TRUE)
+  )
+```
+
+## `group_by()` + `summarise()` : résumer par groupe
+
+```{r}
+patients |>
+  group_by(region) |>
+  summarise(
+    n = n(),
+    prop_diabete = round(100 * mean(diabete), 1),
+    evenements = sum(evenement_cv)
+  ) |>
+  arrange(desc(prop_diabete))
+```
+
+## `count()` : compter
+
+```{r}
+patients |> count(sexe, tabac)
+```
+
+## Un taux d'incidence par région
+
+```{r}
+patients |>
+  group_by(region) |>
+  summarise(
+    evenements = sum(evenement_cv),
+    personnes_annees = sum(delai_suivi_jours) / 365.25
+  ) |>
+  mutate(taux_1000_pa = round(1000 * evenements / personnes_annees, 1))
+```
+
+## Joindre deux tables
+
+```{r}
+#| message: false
+regions <- read_csv(here::here("donnees", "regions.csv"))
+patients |>
+  count(region) |>
+  left_join(regions, by = "region") |>
+  mutate(inclus_pour_100000 = round(n / population * 1e5, 1))
+```
+
+## Bonnes pratiques
+
+- Une étape par ligne, le pipe en fin de ligne
+- Assigner le résultat (`<-`) seulement quand on veut le garder
+- Nommer les variables créées clairement (`taux_1000_pa`, pas `x2`)
+
+## À retenir
+
+| Verbe | Action |
+|---|---|
+| `filter()` | garder des lignes |
+| `select()` | garder des colonnes |
+| `mutate()` | créer ou modifier des colonnes |
+| `arrange()` | trier |
+| `summarise()` | résumer |
+| `group_by()` | faire tout cela par groupe |
+
+**Exercices** : `exercices/J3-exercices.md`

@@ -1,0 +1,164 @@
+---
+title: "J1 — Nettoyer et restructurer les données"
+subtitle: "Palier 2 · Intermédiaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+- Reconnaître des données « tidy »
+- Passer du format large au format long et inversement
+- Joindre plusieurs tables
+- Nettoyer du texte et des dates
+- Repérer et traiter les valeurs aberrantes
+
+```{r}
+#| message: false
+library(dplyr)
+library(tidyr)
+library(readr)
+library(stringr)
+library(lubridate)
+```
+
+## Les données « tidy »
+
+1. Chaque **variable** est une colonne
+2. Chaque **observation** est une ligne
+3. Chaque **valeur** est une cellule
+
+Un fichier d'essai clinique avec une colonne par visite (`pas_m0`, `pas_m3`…) n'est pas tidy : la variable « mois » est cachée dans les noms de colonnes.
+
+## Format large
+
+```{r}
+essai <- read_csv(here::here("donnees", "essai_hta.csv"), show_col_types = FALSE)
+head(essai, 3)
+```
+
+## `pivot_longer()` : du large au long
+
+```{r}
+essai_long <- essai |>
+  pivot_longer(
+    cols = starts_with("pas_m"),
+    names_to = "mois",
+    names_prefix = "pas_m",
+    names_transform = list(mois = as.integer),
+    values_to = "pas"
+  )
+head(essai_long, 5)
+```
+
+## `pivot_wider()` : du long au large
+
+```{r}
+essai_long |>
+  group_by(bras, mois) |>
+  summarise(pas = round(mean(pas, na.rm = TRUE), 1), .groups = "drop") |>
+  pivot_wider(names_from = mois, values_from = pas, names_prefix = "M")
+```
+
+## Les jointures
+
+| Fonction | Garde |
+|---|---|
+| `left_join(x, y)` | toutes les lignes de x |
+| `inner_join(x, y)` | les lignes présentes dans x **et** y |
+| `full_join(x, y)` | toutes les lignes de x **ou** y |
+| `anti_join(x, y)` | les lignes de x **absentes** de y (contrôle qualité !) |
+| `semi_join(x, y)` | les lignes de x présentes dans y, sans ajouter de colonnes |
+
+::: callout-tip
+Vérifiez toujours le nombre de lignes avant et après une jointure : une clé dupliquée multiplie les lignes.
+:::
+
+## Nettoyer du texte : `stringr`
+
+```{r}
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE)
+table(epi$sexe)
+```
+
+```{r}
+epi <- epi |>
+  mutate(sexe = str_to_upper(str_trim(sexe)),
+         sexe = str_sub(sexe, 1, 1),
+         sexe = recode(sexe, M = "H"))
+table(epi$sexe)
+```
+
+## Fonctions `stringr` utiles
+
+```{r}
+x <- c("Diarrhee;Fievre", " vomissements ", "DIARRHEE")
+str_to_lower(x)
+str_trim(x)
+str_detect(str_to_lower(x), "diarrhee")
+str_replace_all("a-b-c", "-", "_")
+str_split("diarrhee;fievre", ";")[[1]]
+```
+
+Les motifs sont des **expressions régulières** : `^` début, `$` fin, `\\d` chiffre, `.` n'importe quel caractère, `|` ou.
+
+## Dates et heures : `lubridate`
+
+```{r}
+d <- ymd("2025-06-14")
+d + days(3)
+wday(d, label = TRUE)
+isoweek(d)
+dh <- ymd_hm("2025-06-15 18:40")
+as.numeric(difftime(dh, ymd_hm("2025-06-14 12:30"), units = "hours"))
+```
+
+Fonctions d'analyse selon l'ordre : `ymd()`, `dmy()` (« 14/06/2025 »), `mdy()`, `ymd_hms()`…
+
+## Incubation de l'épidémie
+
+```{r}
+epi <- epi |>
+  mutate(
+    debut = ymd_hm(date_heure_debut),
+    incubation_h = as.numeric(difftime(debut, ymd_hm("2025-06-14 12:30"),
+                                       units = "hours"))
+  )
+summary(epi$incubation_h)
+```
+
+## Valeurs aberrantes
+
+```{r}
+summary(epi$age)
+epi |> filter(age < 0 | age > 110 | is.na(age)) |> select(id, age)
+```
+
+```{r}
+epi <- epi |> mutate(age = if_else(age < 0 | age > 110, NA_real_, age))
+summary(epi$age)
+```
+
+Ne jamais supprimer silencieusement : documentez chaque correction dans le script.
+
+## Valeurs manquantes avec `tidyr`
+
+```{r}
+#| eval: false
+drop_na(df, age, sexe)                # retire les lignes avec NA dans ces colonnes
+replace_na(df, list(hospitalise = 0)) # remplace les NA
+fill(df, centre, .direction = "down") # recopie la dernière valeur connue
+```
+
+## À retenir
+
+- Format **long** pour analyser et représenter, **large** pour présenter
+- `anti_join()` est un excellent outil de contrôle qualité
+- `stringr` pour le texte, `lubridate` pour les dates
+- Tracer chaque correction dans le code
+
+**Exercices** : `exercices/J1-exercices.md`
