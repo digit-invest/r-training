@@ -2,7 +2,6 @@ name: Vérifier le code de la formation
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 jobs:
@@ -12,7 +11,12 @@ jobs:
       LANG: C.UTF-8
       LC_ALL: C.UTF-8
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le dépôt (dépôt en SHA-256, non pris en charge par actions/checkout)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
@@ -29,7 +33,12 @@ jobs:
   package-episurv:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer le dépôt (dépôt en SHA-256, non pris en charge par actions/checkout)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
