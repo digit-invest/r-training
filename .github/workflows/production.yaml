@@ -30,6 +30,8 @@ jobs:
         with:
           use-public-rspm: true
       - uses: quarto-dev/quarto-actions/setup@v2
+      - name: Installer les bibliothèques système (igraph, utilisé par targets, a besoin de GLPK)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libglpk-dev
       - name: Installer les packages
         run: |
           install.packages(c("targets", "tarchetypes", "quarto", "ggplot2", "mgcv",

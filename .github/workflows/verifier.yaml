@@ -22,7 +22,7 @@ jobs:
         with:
           use-public-rspm: true
       - name: Installer les bibliothèques système
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev libglpk-dev
       - name: Installer les packages (liste unique dans installation.R)
         run: Rscript -e 'options(Ncpus = 4L); source("installation.R")'
       - name: Vérifier l'accessibilité des supports
