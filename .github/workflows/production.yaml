@@ -1,0 +1,72 @@
+name: Production — bulletin de surveillance
+
+# Exemple du palier 3 : exécute le pipeline targets chaque lundi à 6 h (UTC),
+# publie le bulletin en artefact et vérifie que l'image Docker se construit.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: ["palier-3-expert/production/**", ".github/workflows/production.yaml"]
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Récupérer le dépôt (dépôt en SHA-256, non pris en charge par actions/checkout)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: quarto-dev/quarto-actions/setup@v2
+      - name: Installer les bibliothèques système (igraph, utilisé par targets, a besoin de GLPK)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libglpk-dev
+      - name: Installer les packages
+        run: |
+          install.packages(c("targets", "tarchetypes", "quarto", "ggplot2", "mgcv",
+            "logger", "dplyr", "readr", "knitr", "rmarkdown"))
+        shell: Rscript {0}
+      - name: Exécuter le pipeline
+        working-directory: palier-3-expert/production
+        run: |
+          mkdir -p sorties
+          Rscript -e 'targets::tar_make(reporter = "timestamp")'
+      - name: Publier le bulletin
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulletin-${{ github.run_number }}
+          path: |
+            palier-3-expert/production/bulletin.html
+            palier-3-expert/production/sorties/
+          if-no-files-found: warn
+
+  image-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt (dépôt en SHA-256, non pris en charge par actions/checkout)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - name: Construire l'image
+        run: docker build -f palier-3-expert/production/Dockerfile -t surveillance .
+      - name: Tester l'API dans le conteneur
+        run: |
+          trap 'echo "--- journal du conteneur ---"; docker logs api' EXIT
+          docker run -d -p 8000:8000 --name api surveillance
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/sante && break; sleep 2; done
+          curl -fs "http://localhost:8000/taux?cas=342&pt=1250000"
+          curl -fs "http://localhost:8000/risque-relatif?a=62&b=11&c=31&d=136"

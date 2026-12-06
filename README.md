@@ -7,7 +7,7 @@ Public : étudiants, chercheurs en santé publique et professionnels.
 |---|---|---|
 | 1. Initiation | R et RStudio, structures de données, dplyr, ggplot2, statistiques descriptives et tests | [`palier-1-initiation/`](palier-1-initiation/) |
 | 2. Intermédiaire | nettoyage, programmation, régressions, méthodes épidémiologiques et survie, rapports Quarto | [`palier-2-intermediaire/`](palier-2-intermediaire/) |
-| 3. Expert | R avancé, performance, création de packages, modèles avancés, Shiny et mise en production | [`palier-3-expert/`](palier-3-expert/) |
+| 3. Expert | R avancé, performance, création de packages, modèles avancés, Shiny et mise en production ; modules sur les maladies transmissibles, les gros volumes, la causalité et l'apprentissage | [`palier-3-expert/`](palier-3-expert/) |
 
 ➡️ **[Programme détaillé jour par jour](PROGRAMME.md)**
 
@@ -52,14 +52,20 @@ Ils sont régénérés à l'identique par `Rscript donnees/generer_donnees.R` (e
 3. Installer les packages : `source("installation.R")`, puis vérifier : `source("outils/verifier_installation.R")`.
 4. Rendre un cours en diapositives : `quarto render palier-1-initiation/cours/J1-premiers-pas.qmd --to revealjs`.
 
+## Site web
+
+Tout le contenu pédagogique se consulte comme un site : `quarto render --to html` à la racine, puis ouvrir `_site/index.html`.
+Sur GitHub, le workflow *Site de la formation* construit le site à chaque modification de `main` et le propose en téléchargement ; pour le publier sur GitHub Pages, activer Pages (source « GitHub Actions ») et créer la variable de dépôt `PUBLIER_SITE` = `true`.
+
 ## Formateurs
 
-Voir l'[espace formateur](formateur/) : guides d'animation, test de positionnement, évaluations, attestation.
+Voir l'[espace formateur](formateur/) : guides d'animation, test de positionnement, évaluations, attestation, [planning à distance](formateur/planning-distance.md) et [accessibilité](formateur/accessibilite.md).
 
 ## Vérification automatique
 
 `Rscript outils/verifier.R` exécute tout le code des cours, des corrigés et des projets.
-La même vérification tourne sur GitHub à chaque modification (onglet *Actions*).
+`Rscript outils/verifier_accessibilite.R` contrôle que chaque figure a un texte alternatif.
+Ces vérifications tournent sur GitHub à chaque modification (onglet *Actions*), avec le contrôle du package `episurv`. Le workflow *Production* exécute chaque lundi le pipeline d'exemple du palier 3.
 
 ## Licence
 

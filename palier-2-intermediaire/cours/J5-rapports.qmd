@@ -88,7 +88,7 @@ Pour aller plus loin : `gt`, `flextable` (export Word), `gtsummary` (tableaux de
 ## Texte dynamique
 
 ```markdown
-Le taux d'attaque était de `{r} round(100 * mean(epi$malade), 1)` %.
+Le taux d'attaque était de `{{r}} round(100 * mean(epi$malade), 1)` %.
 ```
 
 Le chiffre est recalculé à chaque rendu.

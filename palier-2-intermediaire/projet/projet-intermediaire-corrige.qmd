@@ -39,7 +39,8 @@ risque_relatif <- function(a, b, c, d) {
 fmt_pct <- function(x) sprintf("%.1f %%", 100 * x)
 
 repas <- ymd_hm(params$date_repas, tz = "Europe/Paris")
-brut <- readr::read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE)
+brut <- readr::read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character()))
 
 epi <- brut |>
   mutate(
@@ -87,6 +88,7 @@ bind_rows(
 ```
 
 ```{r}
+#| fig-alt: "Courbe épidémique par tranche de 4 heures après le repas, avec un pic unique, typique d'une source commune ponctuelle."
 #| label: fig-courbe
 #| fig-cap: "Courbe épidémique (tranches de 4 heures)"
 cas |>

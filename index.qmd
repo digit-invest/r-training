@@ -1,0 +1,7 @@
+---
+title: "Formation R en santé publique"
+subtitle: "De l'initiation au niveau expert, en trois semaines"
+toc: false
+---
+
+{{< include README.md >}}

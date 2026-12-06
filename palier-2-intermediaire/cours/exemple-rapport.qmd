@@ -41,6 +41,7 @@ semaines_epi <- sum(reg$incidence > params$seuil)
 ## Évolution hebdomadaire
 
 ```{r}
+#| fig-alt: "Incidence hebdomadaire de la région pour la saison étudiée en rouge et les saisons précédentes en gris, avec le seuil épidémique en pointillés."
 #| label: fig-courbe
 #| fig-cap: "Incidence hebdomadaire comparée aux saisons précédentes"
 grippe |>

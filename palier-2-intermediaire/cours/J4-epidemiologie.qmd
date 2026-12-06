@@ -58,7 +58,9 @@ taux_age |>
 ## Courbe épidémique
 
 ```{r}
-epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE) |>
+#| fig-alt: "Courbe épidémique en histogramme : nombre de cas par tranche de 6 heures après le repas, avec un pic unique qui s'étend de 18 à 42 heures environ après le repas, puis une décroissance."
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character())) |>
   mutate(debut = ymd_hm(date_heure_debut))
 
 epi |>
@@ -117,6 +119,7 @@ summary(km, times = 1:5)
 ## Courbes de survie par groupe
 
 ```{r}
+#| fig-alt: "Trois courbes de Kaplan-Meier de la survie sans événement cardiovasculaire selon le tabac ; la courbe des fumeurs actuels descend le plus vite."
 km_tabac <- survfit(Surv(annees, evenement_cv) ~ tabac, data = patients)
 plot(km_tabac, col = 1:3, lwd = 2, xlab = "Années", ylab = "Survie sans événement CV")
 legend("bottomleft", legend = levels(patients$tabac), col = 1:3, lwd = 2)

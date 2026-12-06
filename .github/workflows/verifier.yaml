@@ -22,16 +22,11 @@ jobs:
         with:
           use-public-rspm: true
       - name: Installer les bibliothèques système
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev
-      - name: Installer les packages
-        run: |
-          install.packages(c("here", "readr", "dplyr", "ggplot2", "tidyr", "stringr",
-            "lubridate", "purrr", "broom", "survival", "knitr", "forcats", "rlang", "R6",
-            "bench", "data.table", "Rcpp", "MASS", "lme4", "mgcv", "shiny", "yaml",
-            "testthat", "devtools", "bslib", "gtsummary", "flextable", "sf", "classInt",
-            "patchwork", "mice", "EpiEstim", "deSolve", "surveillance", "readxl", "haven",
-            "writexl", "labelled", "survey", "sandwich", "lmtest", "epiR", "pROC", "pwr"))
-        shell: Rscript {0}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev libglpk-dev
+      - name: Installer les packages (liste unique dans installation.R)
+        run: Rscript -e 'options(Ncpus = 4L); source("installation.R")'
+      - name: Vérifier l'accessibilité des supports
+        run: Rscript outils/verifier_accessibilite.R
       - name: Exécuter tout le code
         run: Rscript outils/verifier.R
 

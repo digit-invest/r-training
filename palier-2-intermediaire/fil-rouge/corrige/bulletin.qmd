@@ -36,6 +36,7 @@ f <- function(x, k = 0) format(round(x, k), big.mark = " ", decimal.mark = ",")
 ## Évolution
 
 ```{r}
+#| fig-alt: "Incidence hebdomadaire de la saison en cours en rouge, comparée aux saisons précédentes en gris, avec le seuil épidémique en pointillés."
 #| fig-height: 4
 courbe_saison(d, params$region, params$saison, params$seuil)
 ```

@@ -8,7 +8,8 @@ library(lubridate)
 library(ggplot2)
 
 # Exercice 1 ------------------------------------------------------------------
-epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE)
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character()))
 table(epi$sexe, useNA = "ifany")
 epi <- epi |>
   mutate(sexe = str_to_upper(str_trim(sexe)),

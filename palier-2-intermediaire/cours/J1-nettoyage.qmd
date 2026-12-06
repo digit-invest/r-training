@@ -81,9 +81,12 @@ Vérifiez toujours le nombre de lignes avant et après une jointure : une clé d
 ## Nettoyer du texte : `stringr`
 
 ```{r}
-epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE)
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character()))
 table(epi$sexe)
 ```
+
+`read_csv()` devine le type de chaque colonne : laissé à lui-même, il lirait `date_heure_debut` comme une date-heure. On la garde ici en texte (`col_types`) pour apprendre à la convertir soi-même, comme il faudra le faire avec des formats moins standard (« 15/06/2025 19h30 »).
 
 ```{r}
 epi <- epi |>

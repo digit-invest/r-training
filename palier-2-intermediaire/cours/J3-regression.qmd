@@ -75,6 +75,7 @@ anova(m2_reduit, m2)
 ## Diagnostic
 
 ```{r}
+#| fig-alt: "Quatre graphiques de diagnostic du modèle linéaire : résidus en fonction des valeurs ajustées, diagramme quantile-quantile, échelle-localisation et levier."
 #| fig-height: 6
 par(mfrow = c(2, 2))
 plot(m2)
@@ -132,6 +133,7 @@ predict(m3, newdata = nouveaux, type = "response")   # probabilités
 ## Visualiser un modèle
 
 ```{r}
+#| fig-alt: "Nuage de points de la PAS en fonction de l'âge avec la droite ajustée par le modèle linéaire simple, en rouge."
 augment(m1) |>
   ggplot(aes(age, pas)) +
   geom_point(alpha = 0.3) +

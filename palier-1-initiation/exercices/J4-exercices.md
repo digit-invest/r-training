@@ -22,6 +22,18 @@ Corrigé : [`corriges/J4-corrige.R`](../corriges/J4-corrige.R).
 ## Exercice 4 ★★ — Indicateurs par groupe
 
 1. Calculez le pourcentage de diabétiques par région et représentez-le en barres horizontales triées (indice : `reorder()` et `coord_flip()` ou `aes(y = ...)`).
+
+   <details><summary>💡 Indice</summary>
+
+   Calculez d'abord le tableau avec `summarise()`, puis utilisez `geom_col()` (valeurs déjà calculées) et non `geom_bar()`.
+
+   </details>
+   <details><summary>🔑 Solution courte</summary>
+
+   `ggplot(tab, aes(x = pct, y = reorder(region, pct))) + geom_col()`
+
+   </details>
+
 2. Ajoutez les valeurs au bout des barres avec `geom_text()`.
 
 ## Exercice 5 ★★★ — Courbes de surveillance
@@ -29,5 +41,17 @@ Corrigé : [`corriges/J4-corrige.R`](../corriges/J4-corrige.R).
 Avec `surveillance_grippe.csv` :
 
 1. Tracez l'incidence hebdomadaire pour 100 000 habitants en fonction du rang de la semaine dans la saison (semaine 40 = 1), une courbe par saison, une facette par région.
+
+   <details><summary>💡 Indice</summary>
+
+   Le rang se calcule avec `ifelse(semaine >= 40, semaine - 39, semaine + 13)`. Une courbe par saison : `colour = saison` ; une facette par région : `facet_wrap(~ region)`.
+
+   </details>
+   <details><summary>🔑 Solution courte</summary>
+
+   Voir l'exercice 5 du corrigé.
+
+   </details>
+
 2. Ajoutez une ligne horizontale pointillée au seuil épidémique de 180 pour 100 000.
 3. Utilisez la palette `scale_colour_viridis_d()` et exportez le graphique en PNG (20 × 12 cm, 300 dpi).

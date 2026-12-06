@@ -47,6 +47,7 @@ $$E[I_t] = R_t \sum_{s=1}^{t} I_{t-s}\, w_s$$
 où $w_s$ est la distribution de l'intervalle sériel. C'est le modèle utilisé par `EpiEstim` (Cori et al., 2013).
 
 ```{r}
+#| fig-alt: "Histogramme de l'incidence quotidienne de l'épidémie respiratoire : croissance rapide jusqu'aux mesures de contrôle début février, puis décroissance."
 resp <- read_csv(here::here("donnees", "epidemie_respiratoire.csv"), show_col_types = FALSE)
 ggplot(resp, aes(date, cas)) +
   geom_col(fill = "steelblue") +
@@ -72,6 +73,7 @@ tail(res$R[, c("t_start", "t_end", "Mean(R)", "Quantile.0.025(R)", "Quantile.0.9
 ## Rt estimé contre Rt réel
 
 ```{r}
+#| fig-alt: "Rt estimé au cours du temps avec son intervalle de confiance, autour de 2 au début puis passant sous 1 ; le Rt simulé est superposé en tirets rouges."
 rt <- res$R |>
   mutate(date = resp$date[t_end]) |>
   left_join(resp |> select(date, rt_vrai), by = "date")
@@ -124,6 +126,7 @@ c(R0 = 0.6 / (1 / 4), pic_jour = sortie$time[which.max(sortie$I)],
 ## Comparer des scénarios d'intervention
 
 ```{r}
+#| fig-alt: "Six courbes du nombre d'infectieux selon des scénarios d'intervention : plus la réduction est forte et précoce, plus le pic est bas et tardif."
 scenarios <- expand.grid(efficacite = c(0, 0.3, 0.5), debut_mesures = c(30, 50))
 res_sc <- lapply(seq_len(nrow(scenarios)), function(i) {
   p <- parametres
@@ -148,6 +151,7 @@ ggplot(res_sc, aes(time, I / 1000, colour = scenario)) +
 ## La série de salmonellose
 
 ```{r}
+#| fig-alt: "Série de sept ans de cas hebdomadaires de salmonellose avec un pic chaque été ; les semaines épidémiques simulées sont marquées en rouge."
 salmo <- read_csv(here::here("donnees", "surveillance_salmonellose.csv"), show_col_types = FALSE) |>
   mutate(t = row_number(), date = as.Date(paste(annee, 1, 1, sep = "-")) + (semaine - 1) * 7)
 ggplot(salmo, aes(date, cas)) +
@@ -159,6 +163,7 @@ ggplot(salmo, aes(date, cas)) +
 ## Décomposer la série
 
 ```{r}
+#| fig-alt: "Décomposition de la série en quatre panneaux : données, saisonnalité annuelle, tendance légèrement croissante et résidus."
 serie <- ts(salmo$cas, start = c(2018, 1), frequency = 52)
 plot(stl(serie, s.window = "periodic"))
 ```
@@ -187,6 +192,7 @@ salmo <- salmo |>
 ## Visualiser les alertes Serfling
 
 ```{r}
+#| fig-alt: "Cas hebdomadaires 2021-2024 avec le seuil de Serfling en tirets orange ; les alertes sont des points rouges et les épidémies simulées sont entourées."
 ggplot(filter(salmo, annee >= 2021), aes(date)) +
   geom_line(aes(y = cas), colour = "grey40") +
   geom_line(aes(y = seuil), colour = "orange", linetype = "dashed") +
@@ -217,6 +223,7 @@ far <- farringtonFlexible(salmo_sts, control = list(
 ## Résultat de Farrington
 
 ```{r}
+#| fig-alt: "Graphique de l'algorithme de Farrington : barres des cas hebdomadaires, seuil supérieur et triangles signalant les alertes."
 plot(far, main = "Farrington flexible (2021-2024)", legend.opts = NULL)
 ```
 
