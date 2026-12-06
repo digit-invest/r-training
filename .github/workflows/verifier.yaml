@@ -29,7 +29,8 @@ jobs:
             "lubridate", "purrr", "broom", "survival", "knitr", "forcats", "rlang", "R6",
             "bench", "data.table", "Rcpp", "MASS", "lme4", "mgcv", "shiny", "yaml",
             "testthat", "devtools", "bslib", "gtsummary", "flextable", "sf", "classInt",
-            "patchwork", "mice", "EpiEstim", "deSolve", "surveillance"))
+            "patchwork", "mice", "EpiEstim", "deSolve", "surveillance", "readxl", "haven",
+            "writexl", "labelled", "survey", "sandwich", "lmtest", "epiR", "pROC", "pwr"))
         shell: Rscript {0}
       - name: Exécuter tout le code
         run: Rscript outils/verifier.R

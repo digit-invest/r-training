@@ -3,7 +3,9 @@
 
 palier1 <- c("here", "readr", "dplyr", "ggplot2", "tidyr", "gtsummary", "flextable")
 palier2 <- c("stringr", "lubridate", "purrr", "broom", "survival", "knitr",
-             "rmarkdown", "quarto", "forcats", "sf", "classInt", "patchwork", "mice", "leaflet")
+             "rmarkdown", "quarto", "forcats", "sf", "classInt", "patchwork", "mice", "leaflet",
+             "readxl", "haven", "writexl", "labelled", "jsonlite", "survey", "sandwich",
+             "lmtest", "epiR", "pROC", "pwr")
 palier3 <- c("rlang", "R6", "bench", "data.table", "future", "furrr", "Rcpp",
              "MASS", "lme4", "mgcv", "shiny", "bslib", "targets",
              "devtools", "usethis", "roxygen2", "testthat", "covr", "renv", "yaml",

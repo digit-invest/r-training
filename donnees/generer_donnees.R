@@ -205,6 +205,66 @@ salmonellose <- data.frame(
 )
 
 # -----------------------------------------------------------------------------
+# 9. enquete_ponderee.csv : enquête de santé par sondage stratifié à deux
+#    degrés (5 strates = régions, communes tirées puis ménages). Les grandes
+#    régions sont sous-représentées : les poids corrigent ce déséquilibre.
+# -----------------------------------------------------------------------------
+enq_list <- lapply(regions, function(r) {
+  pop_r <- regions_df$population[regions_df$region == r]
+  n_communes <- 8
+  par_commune <- 25
+  do.call(rbind, lapply(seq_len(n_communes), function(cm) {
+    effet_commune <- rnorm(1, 0, 0.4)
+    age_e <- round(runif(par_commune, 18, 85))
+    obese_e <- rbinom(par_commune, 1, plogis(-1.6 + 0.015 * (age_e - 50) + effet_commune +
+                                         0.9 * (r == "Nord") - 0.8 * (r == "Centre")))
+    data.frame(
+      region = r,
+      commune = sprintf("%s-%02d", substr(r, 1, 3), cm),
+      age = age_e,
+      sexe = sample(c("F", "H"), par_commune, replace = TRUE),
+      obesite = obese_e,
+      renoncement_soins = rbinom(par_commune, 1, plogis(-1.8 + 0.6 * obese_e + effet_commune)),
+      poids = pop_r * 0.8 / (n_communes * par_commune)   # adultes / individus enquêtés
+    )
+  }))
+})
+enquete <- do.call(rbind, enq_list)
+enquete$id <- seq_len(nrow(enquete))
+enquete <- enquete[, c("id", "region", "commune", "age", "sexe", "obesite",
+                       "renoncement_soins", "poids")]
+
+# -----------------------------------------------------------------------------
+# 10. cas_temoins_apparies.csv : étude cas-témoins sur la légionellose,
+#     chaque cas apparié à 3 témoins sur l'âge et le sexe. Exposition étudiée :
+#     tour aéroréfrigérante à moins de 2 km du domicile (OR vrai = 3).
+# -----------------------------------------------------------------------------
+n_cas <- 80
+ct <- do.call(rbind, lapply(seq_len(n_cas), function(i) {
+  age_i <- round(runif(1, 40, 85)); sexe_i <- sample(c("F", "H"), 1, prob = c(.35, .65))
+  tabac_strate <- runif(1, 0.15, 0.45)
+  data.frame(
+    paire = i,
+    cas = c(1, 0, 0, 0),
+    age = age_i + c(0, round(runif(3, -3, 3))),
+    sexe = sexe_i,
+    tour_2km = c(rbinom(1, 1, 0.45), rbinom(3, 1, 0.215)),
+    tabac = c(rbinom(1, 1, tabac_strate * 1.8), rbinom(3, 1, tabac_strate)),
+    diabete = c(rbinom(1, 1, 0.22), rbinom(3, 1, 0.12))
+  )
+}))
+
+# -----------------------------------------------------------------------------
+# 11. test_diagnostique.csv : un test rapide (score continu de 0 à 100)
+#     comparé à la PCR (référence) chez 400 patients.
+# -----------------------------------------------------------------------------
+pcr <- rbinom(400, 1, 0.25)
+score <- round(pmin(100, pmax(0, ifelse(pcr == 1, rnorm(400, 62, 15), rnorm(400, 38, 14)))))
+test_diag <- data.frame(id = 1:400, pcr = pcr, score_rapide = score,
+                        test_positif = as.integer(score >= 50),
+                        age = round(runif(400, 1, 90)))
+
+# -----------------------------------------------------------------------------
 # Écriture
 # -----------------------------------------------------------------------------
 dossier <- if (dir.exists("donnees")) "donnees" else "."
@@ -215,4 +275,7 @@ write.csv(epidemie,   file.path(dossier, "epidemie_gastro.csv"), row.names = FAL
 write.csv(essai,      file.path(dossier, "essai_hta.csv"), row.names = FALSE)
 write.csv(respiratoire, file.path(dossier, "epidemie_respiratoire.csv"), row.names = FALSE)
 write.csv(salmonellose, file.path(dossier, "surveillance_salmonellose.csv"), row.names = FALSE)
+write.csv(enquete,    file.path(dossier, "enquete_ponderee.csv"), row.names = FALSE)
+write.csv(ct,         file.path(dossier, "cas_temoins_apparies.csv"), row.names = FALSE)
+write.csv(test_diag,  file.path(dossier, "test_diagnostique.csv"), row.names = FALSE)
 message("Jeux de données écrits dans ", normalizePath(dossier))

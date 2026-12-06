@@ -1,0 +1,5 @@
+.quiz-qcm, .quiz-libre { font-size: 1em; padding: 2px 6px; border: 2px solid #888; border-radius: 4px; }
+.quiz-juste { border-color: #1a7f37 !important; background-color: #dafbe1; }
+.quiz-faux { border-color: #cf222e !important; background-color: #ffebe9; }
+#quiz-score { position: fixed; bottom: 1em; right: 1em; background: #24292f; color: #fff;
+  padding: 0.5em 1em; border-radius: 6px; font-weight: bold; }

@@ -1,0 +1,255 @@
+---
+title: "J7 — Enquêtes, cas-témoins et tests diagnostiques"
+subtitle: "Palier 2 · Intermédiaire · module complémentaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs de la journée
+
+1. **Enquêtes par sondage** : estimer une prévalence et son IC en tenant compte du plan de sondage
+2. **Estimer directement un risque relatif** : régression log-binomiale et Poisson robuste
+3. **Études cas-témoins appariées** : régression logistique conditionnelle
+4. **Tests diagnostiques** : sensibilité, spécificité, valeurs prédictives, courbe ROC
+5. **Taille d'échantillon** : combien de sujets faut-il ?
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(broom)
+library(survival)
+lire <- function(f) read_csv(here::here("donnees", f), show_col_types = FALSE)
+```
+
+# 1. Enquêtes par sondage
+
+## Pourquoi un traitement particulier ?
+
+Les grandes enquêtes de santé (Baromètre santé, EHIS, ESPS…) ne sont pas des échantillons aléatoires simples :
+
+- **Stratification** : tirage séparé dans chaque région
+- **Grappes** : on tire des communes, puis des personnes dans ces communes
+- **Poids** : chaque répondant « représente » un nombre de personnes de la population
+
+Ignorer le plan donne des estimations **biaisées** (sans poids) et des IC **trop étroits** (sans grappes).
+
+## Les données
+
+```{r}
+enq <- lire("enquete_ponderee.csv")
+enq |> group_by(region) |> summarise(n = n(), poids = first(poids), obesite = mean(obesite))
+```
+
+Chaque région a 200 répondants, mais le Nord pèse 2,3 fois plus que le Centre dans la population.
+
+## Déclarer le plan de sondage
+
+```{r}
+#| message: false
+library(survey)
+plan <- svydesign(ids = ~ commune, strata = ~ region, weights = ~ poids, data = enq)
+plan
+```
+
+- `ids` : unités primaires (grappes)
+- `strata` : strates
+- `weights` : poids de sondage
+- Avec `srvyr`, la même chose s'écrit dans le style `dplyr`
+
+## Estimer une prévalence
+
+```{r}
+naif <- binom.test(sum(enq$obesite), nrow(enq))
+pondere <- svyciprop(~ obesite, plan, method = "logit")
+data.frame(
+  methode = c("Sans poids ni plan", "Plan de sondage"),
+  prevalence = c(naif$estimate, coef(pondere)),
+  ic_bas = c(naif$conf.int[1], confint(pondere)[1]),
+  ic_haut = c(naif$conf.int[2], confint(pondere)[2])
+) |> mutate(across(where(is.numeric), \(x) round(100 * x, 1)))
+```
+
+## Par sous-groupe et effet de plan
+
+```{r}
+svyby(~ obesite, ~ sexe, plan, svymean)
+svymean(~ obesite, plan, deff = TRUE)
+```
+
+Un **effet de plan** (*deff*) de 1,5 signifie que l'enquête est aussi précise qu'un sondage aléatoire simple 1,5 fois plus petit.
+
+## Régression pondérée
+
+```{r}
+svyglm(renoncement_soins ~ obesite + age + sexe, design = plan, family = quasibinomial) |>
+  tidy(exponentiate = TRUE, conf.int = TRUE)
+```
+
+# 2. Estimer un risque relatif
+
+## Odds ratio ou risque relatif ?
+
+Dans une **cohorte** ou une **enquête transversale**, le paramètre naturel est le RR (ou le rapport de prévalences).
+Quand l'événement est fréquent (> 10 %), l'OR de la régression logistique **surestime** le RR.
+
+```{r}
+epi <- lire("epidemie_gastro.csv")
+or <- glm(malade ~ mousse_chocolat, data = epi, family = binomial) |>
+  tidy(exponentiate = TRUE) |> filter(term == "mousse_chocolat")
+rr_brut <- with(epi, mean(malade[mousse_chocolat == 1]) / mean(malade[mousse_chocolat == 0]))
+c(OR = or$estimate, RR = rr_brut)
+```
+
+## Régression log-binomiale
+
+```{r}
+lb <- glm(malade ~ mousse_chocolat + salade_composee + poulet_basquaise, data = epi,
+          family = binomial(link = "log"))
+tidy(lb, exponentiate = TRUE, conf.int = TRUE)
+```
+
+Ses coefficients exponentiés sont des **RR ajustés**. Elle peut ne pas converger (probabilités prédites > 1).
+
+## Poisson robuste (Zou, 2004)
+
+Alternative toujours convergente : modèle de Poisson sur une variable 0/1 avec une **variance robuste**.
+
+```{r}
+library(sandwich)
+library(lmtest)
+pr <- glm(malade ~ mousse_chocolat + salade_composee + poulet_basquaise, data = epi,
+          family = poisson)
+coeftest(pr, vcov = vcovHC(pr, type = "HC0")) |>
+  tidy(conf.int = TRUE) |>
+  mutate(rr = exp(estimate), ic_bas = exp(conf.low), ic_haut = exp(conf.high)) |>
+  select(term, rr, ic_bas, ic_haut, p.value)
+```
+
+# 3. Cas-témoins appariés
+
+## Le principe
+
+Chaque **cas** est comparé à des **témoins** qui lui ressemblent (âge, sexe, quartier…).
+L'appariement doit être pris en compte dans l'analyse : la **régression logistique conditionnelle** compare chaque cas à ses propres témoins.
+
+```{r}
+ct <- lire("cas_temoins_apparies.csv")
+head(ct, 8)
+```
+
+## Régression logistique conditionnelle
+
+```{r}
+clr <- clogit(cas ~ tour_2km + tabac + diabete + strata(paire), data = ct)
+tidy(clr, exponentiate = TRUE, conf.int = TRUE)
+```
+
+- `strata(paire)` déclare les groupes appariés
+- Les variables d'appariement (âge, sexe) ne peuvent pas être estimées : elles sont constantes dans chaque strate
+- L'OR estime ici le RR, car la maladie est rare
+
+## Erreur à éviter
+
+```{r}
+glm(cas ~ tour_2km + tabac + diabete, data = ct, family = binomial) |>
+  tidy(exponentiate = TRUE) |> filter(term == "tour_2km")
+```
+
+Ignorer l'appariement donne en général des OR biaisés vers 1.
+
+# 4. Tests diagnostiques
+
+## Le tableau 2 × 2
+
+```{r}
+td <- lire("test_diagnostique.csv")
+tab <- table(Test = factor(td$test_positif, 1:0, c("Positif", "Négatif")),
+             PCR = factor(td$pcr, 1:0, c("Malade", "Non malade")))
+tab
+```
+
+| | Définition |
+|---|---|
+| Sensibilité | P(test + \| malade) |
+| Spécificité | P(test − \| non malade) |
+| VPP | P(malade \| test +) — dépend de la prévalence ! |
+| VPN | P(non malade \| test −) |
+
+## Calcul avec IC
+
+```{r}
+library(epiR)
+epi.tests(tab, conf.level = 0.95, method = "exact")
+```
+
+## Valeurs prédictives et prévalence
+
+```{r}
+se <- tab[1, 1] / sum(tab[, 1]); sp <- tab[2, 2] / sum(tab[, 2])
+prev <- c(0.01, 0.05, 0.25, 0.5)
+data.frame(prevalence = prev,
+           VPP = se * prev / (se * prev + (1 - sp) * (1 - prev)),
+           VPN = sp * (1 - prev) / (sp * (1 - prev) + (1 - se) * prev)) |>
+  mutate(across(everything(), \(x) round(x, 3)))
+```
+
+Avec une prévalence de 1 %, la plupart des tests positifs sont des **faux positifs**.
+
+## Courbe ROC et choix du seuil
+
+```{r}
+#| message: false
+library(pROC)
+roc_obj <- roc(td$pcr, td$score_rapide, quiet = TRUE)
+auc(roc_obj); ci.auc(roc_obj)
+coords(roc_obj, "best", best.method = "youden", ret = c("threshold", "sensitivity", "specificity"))
+```
+
+```{r}
+#| fig-height: 4
+plot(roc_obj, print.auc = TRUE, legacy.axes = TRUE)
+```
+
+# 5. Taille d'échantillon
+
+## Les ingrédients
+
+- Le **risque α** (souvent 5 %) et la **puissance** 1 − β (souvent 80 ou 90 %)
+- L'**effet** que l'on veut pouvoir détecter (différence minimale cliniquement pertinente)
+- La **variabilité** (écart-type) ou les proportions attendues
+
+## Avec `pwr`
+
+```{r}
+library(pwr)
+# Comparer deux proportions : 20 % contre 30 %
+pwr.2p.test(h = ES.h(0.30, 0.20), sig.level = 0.05, power = 0.8)
+# Comparer deux moyennes : 5 mmHg de différence de PAS, écart-type 15
+pwr.t.test(d = 5 / 15, sig.level = 0.05, power = 0.9)
+```
+
+## Avec R de base
+
+```{r}
+power.prop.test(p1 = 0.20, p2 = 0.30, power = 0.8)$n
+power.t.test(delta = 5, sd = 15, power = 0.9)$n
+```
+
+Prévoir aussi les **perdus de vue** (n / (1 − taux de perte)) et l'**effet de plan** pour une enquête en grappes (n × deff).
+
+## À retenir
+
+| Situation | Outil |
+|---|---|
+| Enquête avec poids, strates, grappes | `survey::svydesign()`, `svyciprop()`, `svyglm()` |
+| RR ajusté dans une cohorte | log-binomiale, ou Poisson + `sandwich` |
+| Cas-témoins appariés | `survival::clogit()` + `strata()` |
+| Performance d'un test | `epiR::epi.tests()`, `pROC::roc()` |
+| Taille d'échantillon | `pwr`, `power.prop.test()`, `power.t.test()` |
+
+**Exercices** : `exercices/J7-exercices.md`

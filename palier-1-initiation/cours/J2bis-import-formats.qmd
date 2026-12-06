@@ -1,0 +1,174 @@
+---
+title: "J2 bis — Importer les fichiers du monde réel"
+subtitle: "Palier 1 · Initiation · atelier complémentaire (1 h 30)"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Objectifs
+
+Les fichiers reçus en pratique sont rarement propres :
+
+- exports **Excel** avec des lignes de titre et plusieurs onglets
+- CSV « à la française » : `;`, virgule décimale, encodage **Latin-1**
+- fichiers **SAS**, **Stata**, **SPSS** avec des étiquettes de valeurs
+- **données ouvertes** (data.gouv.fr, Santé publique France, Insee) téléchargées en direct
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(readxl)
+library(haven)
+chemin <- function(f) here::here("donnees", "formats", f)
+```
+
+## Excel : regarder avant de lire
+
+```{r}
+excel_sheets(chemin("passages_urgences.xlsx"))
+read_excel(chemin("passages_urgences.xlsx"), sheet = "Donnees", col_names = FALSE, n_max = 5)
+```
+
+Les trois premières lignes sont un titre : les vraies colonnes commencent ligne 4.
+
+## Excel : lire correctement
+
+```{r}
+urg <- read_excel(chemin("passages_urgences.xlsx"), sheet = "Donnees", skip = 3)
+glimpse(urg)
+```
+
+Tout est lu en texte (`<chr>`) : il faut **convertir les types**.
+
+## Convertir les types
+
+```{r}
+urg <- urg |>
+  mutate(
+    semaine = as.Date(semaine, format = "%d/%m/%Y"),
+    across(starts_with(c("passages", "hosp")), as.numeric)
+  )
+summary(urg$passages_bronchiolite)
+```
+
+::: callout-tip
+Une date Excel lue comme un nombre (45567) se convertit avec `as.Date(x, origin = "1899-12-30")`.
+:::
+
+## CSV à la française
+
+```{r}
+#| error: true
+# Lecture naïve : accents illisibles, une seule colonne
+read_csv(chemin("indicateurs_departements.csv"), show_col_types = FALSE) |> names()
+```
+
+```{r}
+ind <- read_csv2(
+  chemin("indicateurs_departements.csv"),
+  locale = locale(encoding = "latin1", decimal_mark = ",", grouping_mark = " "),
+  na = c("", "NA", "n.d."),
+  show_col_types = FALSE
+)
+ind
+```
+
+## Identifier l'encodage
+
+```{r}
+guess_encoding(chemin("indicateurs_departements.csv"))
+```
+
+- **UTF-8** : la norme actuelle
+- **Latin-1 / Windows-1252** : anciens exports Excel ou logiciels métier
+- Symptôme typique : `MÃ©decins` (UTF-8 lu en Latin-1) ou `M�decins` (Latin-1 lu en UTF-8)
+
+## Nettoyer les noms de colonnes
+
+Des noms comme `Taux de vaccination grippe 65+ (%)` sont pénibles à manipuler.
+
+```{r}
+nettoyer_noms <- function(x) {
+  x |>
+    iconv(from = "UTF-8", to = "ASCII//TRANSLIT") |>   # enlève les accents
+    tolower() |>
+    gsub(pattern = "[^a-z0-9]+", replacement = "_") |>
+    gsub(pattern = "^_|_$", replacement = "")
+}
+names(ind) <- nettoyer_noms(names(ind))
+names(ind)
+```
+
+Le package `janitor` fait la même chose avec `clean_names()`.
+
+## Dates françaises
+
+```{r}
+ind <- ind |> mutate(date_de_mise_a_jour = as.Date(date_de_mise_a_jour, format = "%d/%m/%Y"))
+ind$date_de_mise_a_jour
+```
+
+## Stata, SPSS : les étiquettes
+
+```{r}
+enq <- read_dta(chemin("enquete_sante.dta"))
+str(enq$etat_sante)
+```
+
+Les variables sont des **codes** (1, 2, 3…) accompagnés d'**étiquettes** (« Très bon »…).
+
+## Utiliser les étiquettes
+
+```{r}
+enq <- enq |>
+  mutate(
+    sexe = as_factor(sexe),
+    etat_sante = as_factor(etat_sante),
+    etat_sante = na_if(etat_sante, "Ne sait pas") |> droplevels()
+  )
+count(enq, etat_sante)
+```
+
+- `as_factor()` : codes → facteur avec les étiquettes
+- `zap_labels()` : garde les codes numériques
+- `var_label()` (package `labelled`) : l'étiquette de la **variable** (« État de santé perçu »)
+
+## SAS
+
+```{r}
+sas <- read_xpt(chemin("enquete_sante.xpt"))   # format transport SAS
+nrow(sas)
+```
+
+```{r}
+#| eval: false
+read_sas("table.sas7bdat")                     # table SAS native
+read_sas("table.sas7bdat", catalog_file = "formats.sas7bcat")   # avec ses formats
+read_sav(chemin("enquete_sante.sav"))          # SPSS
+```
+
+## Données ouvertes réelles
+
+Le script `donnees/ouvertes/telecharger_donnees_ouvertes.R` télécharge l'incidence des syndromes grippaux du **réseau Sentinelles** depuis data.gouv.fr et note la source et la date d'extraction.
+
+```{r}
+#| eval: false
+source("donnees/ouvertes/telecharger_donnees_ouvertes.R")
+readLines("donnees/ouvertes/sentinelles_syndromes_grippaux.csv", n = 3)
+```
+
+Sources utiles : [data.gouv.fr](https://www.data.gouv.fr), [Odissé (Santé publique France)](https://odisse.santepubliquefrance.fr), [Insee](https://www.insee.fr), [Sentiweb](https://www.sentiweb.fr), [Eurostat](https://ec.europa.eu/eurostat) (package `eurostat`).
+
+## Règles de bonne conduite
+
+1. **Ne jamais modifier le fichier source** : tout le nettoyage est dans le script
+2. Noter la **source**, la **date d'extraction** et la **licence**
+3. Vérifier après import : dimensions, types, valeurs manquantes, `summary()`
+4. Exporter vers Excel si besoin : `writexl::write_xlsx(df, "resultats/tableau.xlsx")`
+
+**Exercices** : `exercices/J2bis-exercices.md`
