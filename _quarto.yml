@@ -30,7 +30,7 @@ project:
     - outils/quiz.css
     - donnees/*.csv
     # scripts récapitulatifs par jour (générés par outils/recapituler_scripts.R)
-    - scripts/**/*.R
+    - "scripts/*/*.R"
 
 website:
   title: "Formation R en santé publique"

@@ -27,6 +27,12 @@ for (f in cours) {
   if (!identical(statut, 0L)) echecs <- c(echecs, f)
 }
 
+# Quarto recopie aussi les ressources déclarées dans _quarto.yml pour le site
+# (données, scripts, voire un _site/ existant) : ne garder que les diapositives.
+superflu <- setdiff(list.files("_diapositives", all.files = TRUE, no.. = TRUE),
+                    grep("^palier-", list.files("_diapositives"), value = TRUE))
+unlink(file.path("_diapositives", superflu), recursive = TRUE)
+
 message("\n", length(cours) - length(echecs), " / ", length(cours), " cours rendus dans _diapositives/")
 if (length(echecs) > 0) {
   message("Échecs :\n  ", paste(echecs, collapse = "\n  "))
