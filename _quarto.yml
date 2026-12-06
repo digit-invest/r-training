@@ -1,3 +1,5 @@
+lang: fr
+
 project:
   type: website
   output-dir: _site
@@ -30,7 +32,6 @@ project:
 website:
   title: "Formation R en santé publique"
   description: "Trois paliers d'une semaine, de l'initiation au niveau expert, appliqués à l'épidémiologie."
-  lang: fr
   search: true
   page-navigation: true
   reader-mode: true

@@ -41,7 +41,7 @@ jobs:
         working-directory: palier-3-expert/production
         run: |
           mkdir -p sorties
-          Rscript -e 'targets::tar_make(reporter = "summary")'
+          Rscript -e 'targets::tar_make(reporter = "timestamp")'
       - name: Publier le bulletin
         if: always()
         uses: actions/upload-artifact@v4
