@@ -117,15 +117,15 @@ plot(imp, c("imc", "cholesterol"))
 densityplot(imp, ~ cholesterol + imc)
 
 formule <- evenement_cv ~ age + sexe + pas + diabete + cholesterol + tabac + imc
-mi <- summary(pool(with(imp, glm(evenement_cv ~ age + sexe + pas + diabete + cholesterol +
-                                   tabac + imc, family = binomial))),
-              conf.int = TRUE, exponentiate = TRUE)
+mi <- broom::tidy(pool(with(imp, glm(evenement_cv ~ age + sexe + pas + diabete + cholesterol +
+                                       tabac + imc, family = binomial))),
+                  conf.int = TRUE, exponentiate = TRUE)
 cc <- broom::tidy(glm(formule, data = d, family = binomial), conf.int = TRUE,
                   exponentiate = TRUE)
 comparaison <- data.frame(
   terme = cc$term,
   OR_cc = sprintf("%.2f [%.2f-%.2f]", cc$estimate, cc$conf.low, cc$conf.high),
-  OR_mi = sprintf("%.2f [%.2f-%.2f]", mi$estimate, mi$`2.5 %`, mi$`97.5 %`)
+  OR_mi = sprintf("%.2f [%.2f-%.2f]", mi$estimate, mi$conf.low, mi$conf.high)
 )
 comparaison
 # L'imputation utilise les 800 patients : IC plus étroits et, sous MAR,
