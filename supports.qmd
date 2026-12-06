@@ -1,0 +1,80 @@
+---
+title: "Diapositives et scripts"
+subtitle: "Les supports de chaque journée, à projeter ou à télécharger"
+toc: true
+execute:
+  echo: false
+---
+
+Chaque journée de cours existe en trois versions, toutes produites à partir du même fichier source (`palier-*/cours/*.qmd`) :
+
+- la **page de cours**, lisible dans ce site ;
+- les **diapositives**, au style sobre commun, à projeter en formation (touche `F` pour le plein écran, `S` pour le mode présentateur, `E` puis impression du navigateur pour un PDF) ;
+- le **script récapitulatif** du jour, un fichier R qui réunit le code du cours, diapositive par diapositive, puis le corrigé des exercices.
+
+Les tableaux ci-dessous sont construits automatiquement à partir des fichiers du dépôt : un nouveau cours ou un nouveau corrigé y apparaît sans autre modification.
+
+```{r}
+#| output: asis
+lire <- function(f) readLines(f, warn = FALSE, encoding = "UTF-8")
+titre_de <- function(f) {
+  l <- lire(f)
+  d <- which(l == "---")
+  t <- grep("^title:", l[seq_len(d[2])], value = TRUE)[1]
+  gsub('^"|"$', "", trimws(sub("^title:", "", t)))
+}
+declare_revealjs <- function(f) {
+  l <- lire(f)
+  any(grepl("^\\s+revealjs\\s*:", l[seq_len(which(l == "---")[2])]))
+}
+# lien de téléchargement (le navigateur enregistre le fichier au lieu de l'afficher)
+lien_script <- function(s, texte = sprintf("`%s`", basename(s))) {
+  sprintf('[%s](%s){download="%s"}', texte, s, basename(s))
+}
+cle_de <- function(f) sub("^(J[0-9]+(bis)?)-.*$", "\\1", basename(f))
+
+paliers <- c(
+  "palier-1-initiation"    = "Palier 1 · Initiation",
+  "palier-2-intermediaire" = "Palier 2 · Intermédiaire",
+  "palier-3-expert"        = "Palier 3 · Expert"
+)
+activites <- c(projet = "Projet de synthèse", `fil-rouge` = "Fil rouge",
+               production = "Exemple de mise en production")
+
+for (p in names(paliers)) {
+  cat("\n\n## ", paliers[[p]], "\n\n", sep = "")
+  cours <- Sys.glob(file.path(p, "cours", "J*.qmd"))
+  cours <- cours[vapply(cours, declare_revealjs, logical(1))]
+  num <- as.numeric(sub("^J([0-9]+).*", "\\1", cle_de(cours))) + grepl("bis$", cle_de(cours)) * 0.5
+  cours <- cours[order(num)]
+  cat("| Jour | Cours | Diapositives | Script du jour |\n|---|---|---|---|\n")
+  for (f in cours) {
+    page <- sub("\\.qmd$", ".html", f)
+    script <- file.path("scripts", p, paste0(cle_de(f), ".R"))
+    cat(sprintf("| %s | [page de cours](%s) | [diapositives](diapositives/%s) | %s |\n",
+                titre_de(f), page, page,
+                if (file.exists(script)) lien_script(script) else "—"))
+  }
+  autres <- character()
+  for (a in names(activites)) {
+    s <- file.path("scripts", p, paste0(a, ".R"))
+    if (file.exists(s)) autres <- c(autres, lien_script(s, tolower(activites[[a]])))
+  }
+  complet <- file.path("scripts", p, paste0(p, "-complet.R"))
+  cat("\nTous les scripts du palier en un seul fichier : ",
+      lien_script(complet), ".", sep = "")
+  if (length(autres)) cat(" Activités de synthèse : ", paste(autres, collapse = " · "), ".", sep = "")
+  cat("\n")
+}
+```
+
+## Mettre à jour les supports
+
+| Je modifie… | Ce qu'il faut faire |
+|---|---|
+| un cours (`cours/*.qmd`) | rien pour les diapositives (le site les reconstruit) ; relancer `Rscript outils/recapituler_scripts.R` pour le script du jour |
+| un corrigé (`corriges/*`) ou un projet | relancer `Rscript outils/recapituler_scripts.R` |
+| le style des diapositives | `outils/diapositives/sobre.scss` (couleurs, polices) et `_quarto-diapositives.yml` (format, numérotation) |
+
+Pour produire les diapositives sur son poste : `Rscript outils/rendre_diapositives.R` (toutes) ou `Rscript outils/rendre_diapositives.R palier-1 J3` (une seule journée), résultat dans `_diapositives/`.
+La vérification automatique du dépôt signale tout script récapitulatif qui n'aurait pas été régénéré.

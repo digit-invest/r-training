@@ -70,7 +70,7 @@ Si l'installation est impossible (poste verrouillé, ordinateur prêté) :
 - **[Posit Cloud](https://posit.cloud)** : RStudio dans le navigateur, gratuit pour un usage limité. *New Project → New Project from Git Repository*, ou téléversez le ZIP de la formation.
 - **[webR](https://webr.r-wasm.org/latest/)** : R directement dans le navigateur, sans compte, suffisant pour le J1.
 
-## FAQ de dépannage
+## FAQ de dépannage {.smaller}
 
 ### « Je n'ai pas les droits administrateur » (Windows)
 R et RStudio peuvent s'installer **pour l'utilisateur seul** : lors de l'installation de R, décochez l'installation pour tous les utilisateurs. Sinon, demandez l'installation à votre service informatique ou utilisez Posit Cloud.
@@ -87,6 +87,8 @@ Demandez l'adresse exacte à votre service informatique, puis redémarrez R. Sou
 
 ### « Package ‘xxx’ is not available for this version of R »
 Votre R est trop ancien : installez la dernière version, puis réinstallez les packages.
+
+## FAQ de dépannage (suite) {.smaller}
 
 ### « Error: cannot open file 'donnees/patients.csv': No such file or directory »
 Vous n'êtes pas dans le projet. Ouvrez `r-training.Rproj` ; en haut à droite de RStudio doit apparaître **r-training**.

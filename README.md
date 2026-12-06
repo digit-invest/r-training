@@ -50,7 +50,12 @@ Ils sont régénérés à l'identique par `Rscript donnees/generer_donnees.R` (e
 1. Installer [R](https://cran.r-project.org/) (≥ 4.3), [RStudio](https://posit.co/download/rstudio-desktop/) et [Quarto](https://quarto.org/).
 2. Cloner ce dépôt et ouvrir `r-training.Rproj`.
 3. Installer les packages : `source("installation.R")`, puis vérifier : `source("outils/verifier_installation.R")`.
-4. Rendre un cours en diapositives : `quarto render palier-1-initiation/cours/J1-premiers-pas.qmd --to revealjs`.
+4. Rendre les cours en diapositives : `Rscript outils/rendre_diapositives.R` (ou `Rscript outils/rendre_diapositives.R palier-1 J1` pour une seule journée), résultat dans `_diapositives/`.
+
+## Diapositives et scripts
+
+- **Diapositives** : chaque cours du jour (`palier-*/cours/*.qmd`) se projette en diapositives au style sobre commun ([`outils/diapositives/sobre.scss`](outils/diapositives/sobre.scss), réglages dans [`_quarto-diapositives.yml`](_quarto-diapositives.yml)). Le site les publie dans la page [Diapositives et scripts](supports.qmd).
+- **Scripts récapitulatifs** : le dossier [`scripts/`](scripts/) contient un fichier R par jour (code du cours diapositive par diapositive, puis corrigé des exercices), un fichier par activité de synthèse et un fichier complet par palier. Ils sont générés par `Rscript outils/recapituler_scripts.R` : après une modification d'un cours ou d'un corrigé, relancer cette commande ; la vérification automatique signale un récapitulatif oublié.
 
 ## Site web
 
@@ -65,6 +70,7 @@ Voir l'[espace formateur](formateur/) : guides d'animation, test de positionneme
 
 `Rscript outils/verifier.R` exécute tout le code des cours, des corrigés et des projets.
 `Rscript outils/verifier_accessibilite.R` contrôle que chaque figure a un texte alternatif.
+`Rscript outils/recapituler_scripts.R --verifier` contrôle que les scripts récapitulatifs sont à jour.
 Ces vérifications tournent sur GitHub à chaque modification (onglet *Actions*), avec le contrôle du package `episurv`. Le workflow *Production* exécute chaque lundi le pipeline d'exemple du palier 3.
 
 ## Licence

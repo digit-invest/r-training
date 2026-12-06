@@ -77,7 +77,8 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 
 ## Organisation pédagogique
 
-- **Supports de cours** : fichiers Quarto (`.qmd`) qui peuvent être rendus en diapositives (`quarto render --to revealjs`) ou en page HTML.
+- **Supports de cours** : fichiers Quarto (`.qmd`) rendus en page HTML et en diapositives au style sobre commun (`Rscript outils/rendre_diapositives.R`), réunis dans la page [Diapositives et scripts](supports.qmd).
+- **Scripts récapitulatifs** : un fichier R par jour dans [`scripts/`](scripts/), généré automatiquement à partir du cours et du corrigé du jour.
 - **Exercices** : un fichier d'énoncés par jour, de difficulté croissante (★ à ★★★).
 - **Corrigés** : un script R exécutable par jour, dans `corriges/`. Tous les corrigés sont testés automatiquement.
 - **Projets** : un projet de synthèse par palier, avec grille d'évaluation et corrigé.
@@ -97,7 +98,7 @@ Chaque figure porte un texte alternatif (vérifié par `outils/verifier_accessib
 
 ## Site de la formation
 
-Les cours, exercices, mémos et quiz sont réunis dans un site Quarto (`quarto render --to html`, résultat dans `_site/`). Le workflow `site.yaml` le construit sur GitHub et peut le publier sur GitHub Pages.
+Les cours, exercices, mémos et quiz sont réunis dans un site Quarto (`quarto render --to html`, résultat dans `_site/`). Le workflow `site.yaml` le construit sur GitHub avec les diapositives et les scripts récapitulatifs, et peut le publier sur GitHub Pages.
 
 ## Logiciels
 

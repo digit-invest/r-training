@@ -1,0 +1,91 @@
+/*-- scss:defaults --*/
+// Thème sobre des diapositives de la formation : fond blanc, texte gris
+// anthracite, une seule couleur d'accent, typographie système, aucun effet.
+
+$body-bg: #ffffff;
+$body-color: #222222;
+$link-color: #1f5f8b;
+$text-muted: #6b6b6b;
+
+$font-family-sans-serif: "Source Sans 3", "Source Sans Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$font-family-monospace: "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", monospace;
+
+$presentation-font-size-root: 32px;
+$presentation-line-height: 1.35;
+$presentation-heading-font: $font-family-sans-serif;
+$presentation-heading-color: #1a1a1a;
+$presentation-heading-font-weight: 600;
+$presentation-heading-text-transform: none;
+$presentation-h1-font-size: 1.9em;
+$presentation-h2-font-size: 1.35em;
+$presentation-h3-font-size: 1.1em;
+$presentation-title-slide-text-align: left;
+
+$code-block-bg: #f6f6f4;
+$code-block-border-color: #e2e2de;
+$code-block-font-size: 0.62em;
+$code-color: #8a3b12;
+
+$callout-color-note: #1f5f8b;
+$callout-color-tip: #2e6b3a;
+$callout-color-warning: #8a6d1f;
+$callout-color-important: #8b2a1f;
+$callout-color-caution: #8a6d1f;
+
+/*-- scss:rules --*/
+
+.reveal .slides {
+  text-align: left;
+}
+
+// Titres : filet fin sous le titre de chaque diapositive
+.reveal .slides section > h2 {
+  padding-bottom: 0.2em;
+  margin-bottom: 0.6em;
+  border-bottom: 1px solid #d9d9d4;
+}
+
+// Diapositive de titre
+.reveal .quarto-title-block .title {
+  font-size: 1.7em;
+  font-weight: 600;
+  margin-bottom: 0.3em;
+}
+.reveal .quarto-title-block .subtitle {
+  color: $text-muted;
+  font-size: 0.95em;
+  font-weight: 400;
+}
+#title-slide {
+  border-left: 6px solid $link-color;
+  padding-left: 1em;
+}
+
+// Listes et tableaux plus compacts
+.reveal ul, .reveal ol { margin-left: 1em; }
+.reveal li { margin-bottom: 0.25em; }
+.reveal table { font-size: 0.72em; }
+.reveal table th { border-bottom: 2px solid #444; font-weight: 600; }
+.reveal table td, .reveal table th { padding: 0.25em 0.6em; }
+
+// Code : sorties lisibles, sans ombre
+.reveal pre { box-shadow: none; }
+.reveal div.sourceCode, .reveal pre code { border-radius: 2px; }
+.reveal .cell-output pre code { background: #fbfbfa; color: #333; }
+
+// Numéro de diapositive discret
+.reveal .slide-number {
+  color: $text-muted;
+  font-size: 0.45em;
+  background: transparent;
+}
+
+// Encadrés sans fioritures
+.reveal div.callout { box-shadow: none; border-radius: 2px; }
+
+// Pas de ligatures dans le code : « <- », « |> » et « == » doivent s'afficher
+// tels qu'on les tape au clavier
+.reveal code, .reveal pre, .reveal pre code {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
