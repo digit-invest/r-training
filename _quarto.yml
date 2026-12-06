@@ -1,0 +1,97 @@
+project:
+  type: website
+  output-dir: _site
+  # Seuls les supports pédagogiques sont publiés. Les projets techniques
+  # (package, application Shiny, pipeline de production, fil rouge) se
+  # consultent dans le dépôt.
+  render:
+    - index.qmd
+    - PROGRAMME.md
+    - palier-1-initiation/cours/*.qmd
+    - palier-1-initiation/exercices/*.md
+    - palier-1-initiation/memos/*.md
+    - palier-1-initiation/projet/*.md
+    - palier-1-initiation/quiz/*
+    - palier-2-intermediaire/cours/*.qmd
+    - palier-2-intermediaire/exercices/*.md
+    - palier-2-intermediaire/projet/*.md
+    - palier-2-intermediaire/fil-rouge/README.md
+    - palier-2-intermediaire/quiz/*
+    - palier-3-expert/cours/*.qmd
+    - palier-3-expert/exercices/*.md
+    - palier-3-expert/projet/*.md
+    - palier-3-expert/quiz/*
+    - formateur/*.md
+  resources:
+    - outils/quiz.js
+    - outils/quiz.css
+    - donnees/*.csv
+
+website:
+  title: "Formation R en santé publique"
+  description: "Trois paliers d'une semaine, de l'initiation au niveau expert, appliqués à l'épidémiologie."
+  lang: fr
+  search: true
+  page-navigation: true
+  reader-mode: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Accueil
+      - href: PROGRAMME.md
+        text: Programme
+      - text: "Palier 1"
+        href: palier-1-initiation/cours/J0-installation.qmd
+      - text: "Palier 2"
+        href: palier-2-intermediaire/cours/J1-nettoyage.qmd
+      - text: "Palier 3"
+        href: palier-3-expert/cours/J1-r-avance.qmd
+      - text: Formateurs
+        href: formateur/README.md
+  sidebar:
+    style: docked
+    collapse-level: 1
+    contents:
+      - section: "Palier 1 · Initiation"
+        contents:
+          - section: Cours
+            contents: "palier-1-initiation/cours/*.qmd"
+          - section: Exercices
+            contents: "palier-1-initiation/exercices/*.md"
+          - section: Mémos
+            contents: "palier-1-initiation/memos/*.md"
+          - palier-1-initiation/projet/projet-initiation.md
+          - section: Quiz
+            contents: "palier-1-initiation/quiz/*"
+      - section: "Palier 2 · Intermédiaire"
+        contents:
+          - section: Cours
+            contents: "palier-2-intermediaire/cours/*.qmd"
+          - section: Exercices
+            contents: "palier-2-intermediaire/exercices/*.md"
+          - palier-2-intermediaire/fil-rouge/README.md
+          - palier-2-intermediaire/projet/projet-intermediaire.md
+          - palier-2-intermediaire/quiz/quiz-intermediaire.md
+      - section: "Palier 3 · Expert"
+        contents:
+          - section: Cours
+            contents: "palier-3-expert/cours/*.qmd"
+          - section: Exercices
+            contents: "palier-3-expert/exercices/*.md"
+          - palier-3-expert/projet/projet-expert.md
+          - palier-3-expert/quiz/quiz-expert.md
+      - section: "Espace formateur"
+        contents: "formateur/*.md"
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    lang: fr
+    code-copy: true
+    code-link: true
+
+execute:
+  warning: false

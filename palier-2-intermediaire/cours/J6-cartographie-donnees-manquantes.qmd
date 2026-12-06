@@ -61,6 +61,7 @@ Calculer des surfaces et des distances **dans une projection en mètres**.
 ## Une première carte
 
 ```{r}
+#| fig-alt: "Carte du territoire fictif découpé en cinq régions : Nord en haut, Sud en bas, Ouest et Est sur les côtés, Centre au milieu."
 ggplot(regions_sf) +
   geom_sf(fill = "grey90", colour = "white") +
   geom_sf_text(aes(label = region)) +
@@ -88,6 +89,7 @@ Mettre l'objet `sf` **à gauche** de la jointure, sinon le résultat perd sa cla
 Pour des **taux** (jamais des effectifs bruts : une grande région aurait toujours l'air « pire »).
 
 ```{r}
+#| fig-alt: "Carte choroplèthe du taux d'événements cardiovasculaires pour 1 000 personnes-années par région, avec la valeur affichée dans chaque région."
 ggplot(carte) +
   geom_sf(aes(fill = taux_1000pa), colour = "white") +
   geom_sf_text(aes(label = sprintf("%s\n%.1f", region, taux_1000pa)), size = 3.5) +
@@ -117,6 +119,7 @@ classIntervals(ta$ta, n = 4, style = "jenks")$brks
 ## Petits multiples
 
 ```{r}
+#| fig-alt: "Trois cartes côte à côte, une par saison grippale, coloriant chaque région selon son taux d'attaque avec des classes communes."
 breaks <- classIntervals(ta$ta, n = 5, style = "jenks")$brks
 regions_sf |>
   left_join(ta, by = "region", relationship = "one-to-many") |>
@@ -133,6 +136,7 @@ regions_sf |>
 Pour des **effectifs** : la surface du cercle est proportionnelle au nombre.
 
 ```{r}
+#| fig-alt: "Carte des régions avec un cercle rouge au centre de chacune, dont la surface est proportionnelle au nombre d'événements cardiovasculaires."
 centroides <- st_centroid(carte)
 ggplot() +
   geom_sf(data = regions_sf, fill = "grey95", colour = "grey60") +
@@ -257,6 +261,7 @@ imp <- mice(d, m = 10, method = meth, predictorMatrix = pred,
 ## Diagnostiquer l'imputation
 
 ```{r}
+#| fig-alt: "Courbes de densité du cholestérol : la distribution observée en bleu et les distributions imputées en rouge, légèrement décalées vers des valeurs plus basses."
 #| fig-height: 4
 densityplot(imp, ~ cholesterol)
 ```

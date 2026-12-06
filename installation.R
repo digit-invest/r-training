@@ -9,7 +9,14 @@ palier2 <- c("stringr", "lubridate", "purrr", "broom", "survival", "knitr",
 palier3 <- c("rlang", "R6", "bench", "data.table", "future", "furrr", "Rcpp",
              "MASS", "lme4", "mgcv", "shiny", "bslib", "targets",
              "devtools", "usethis", "roxygen2", "testthat", "covr", "renv", "yaml",
-             "EpiEstim", "deSolve", "surveillance")
+             "EpiEstim", "deSolve", "surveillance",
+             # gros volumes
+             "DBI", "duckdb", "dbplyr", "arrow",
+             # causalité et apprentissage
+             "dagitty", "ggdag", "MatchIt", "WeightIt", "cobalt", "marginaleffects",
+             "EValue", "tidymodels", "glmnet", "ranger",
+             # mise en production
+             "tarchetypes", "plumber", "logger")
 
 a_installer <- setdiff(c(palier1, palier2, palier3), rownames(installed.packages()))
 if (length(a_installer) > 0) install.packages(a_installer)

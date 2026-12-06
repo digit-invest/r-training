@@ -48,6 +48,7 @@ patients |>
 La @fig-pas montre l'augmentation de la pression artérielle avec l'âge.
 
 ```{r}
+#| fig-alt: "Nuage de points de la pression artérielle systolique selon l'âge, coloré par sexe, avec une droite de régression par sexe."
 #| label: fig-pas
 #| fig-cap: "Pression artérielle systolique selon l'âge et le sexe"
 ggplot(patients, aes(age, pas, colour = sexe)) +

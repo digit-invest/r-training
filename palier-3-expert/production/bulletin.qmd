@@ -1,0 +1,27 @@
+---
+title: "Bulletin hebdomadaire de surveillance"
+date: today
+lang: fr
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  message: false
+---
+
+```{r}
+library(targets)
+ind <- tar_read(indicateurs)
+```
+
+Semaine `r ind$semaine[1]` de la saison `r ind$saison[1]` : `r sum(ind$statut == "épidémique")` région(s) au-dessus du seuil épidémique.
+
+```{r}
+knitr::kable(ind[, c("region", "cas", "incidence", "statut")], digits = 0,
+             col.names = c("Région", "Cas", "Incidence /100 000", "Statut"))
+```
+
+![Incidence observée et ajustée par région](`r tar_read(fichier_figure)`)
+
+*Données simulées à des fins pédagogiques.*

@@ -51,6 +51,7 @@ ggplot(data = <DONNÉES>, aes(x = <VAR>, y = <VAR>, colour = <VAR>)) +
 ## Histogramme
 
 ```{r}
+#| fig-alt: "Histogramme de l'âge des 800 patients de la cohorte, en classes de 5 ans, de 30 à 90 ans, centré autour de 58 ans."
 ggplot(patients, aes(x = age)) +
   geom_histogram(binwidth = 5, fill = "steelblue", colour = "white")
 ```
@@ -58,6 +59,7 @@ ggplot(patients, aes(x = age)) +
 ## Barres
 
 ```{r}
+#| fig-alt: "Diagramme en barres du nombre de patients par région, avec une barre pour les femmes et une pour les hommes dans chaque région."
 ggplot(patients, aes(x = region, fill = sexe)) +
   geom_bar(position = "dodge")
 ```
@@ -65,6 +67,7 @@ ggplot(patients, aes(x = region, fill = sexe)) +
 ## Boîtes à moustaches
 
 ```{r}
+#| fig-alt: "Boîtes à moustaches de la pression artérielle systolique selon le statut tabagique : jamais, ancien, actuel."
 ggplot(patients, aes(x = tabac, y = pas)) +
   geom_boxplot() +
   labs(x = "Statut tabagique", y = "PAS (mmHg)")
@@ -73,6 +76,7 @@ ggplot(patients, aes(x = tabac, y = pas)) +
 ## Nuage de points
 
 ```{r}
+#| fig-alt: "Nuage de points de la pression artérielle systolique en fonction de l'âge, coloré par sexe, avec une droite de régression croissante pour chaque sexe."
 #| warning: false
 ggplot(patients, aes(x = age, y = pas, colour = sexe)) +
   geom_point(alpha = 0.4) +
@@ -82,6 +86,7 @@ ggplot(patients, aes(x = age, y = pas, colour = sexe)) +
 ## Courbe épidémique de surveillance
 
 ```{r}
+#| fig-alt: "Courbes du nombre national de cas hebdomadaires de syndromes grippaux pour les trois saisons, chacune avec un pic unique d'intensité différente."
 grippe_nat <- grippe |>
   group_by(saison, annee, semaine) |>
   summarise(cas = sum(cas), .groups = "drop") |>
@@ -95,6 +100,7 @@ ggplot(grippe_nat, aes(x = rang, y = cas, colour = saison)) +
 ## Facettes
 
 ```{r}
+#| fig-alt: "Cinq petits graphiques, un par région, montrant l'incidence hebdomadaire de la grippe pour les trois saisons."
 grippe |>
   mutate(incidence = cas / population * 1e5,
          rang = ifelse(semaine >= 40, semaine - 39, semaine + 13)) |>
@@ -106,6 +112,7 @@ grippe |>
 ## Titres et thème
 
 ```{r}
+#| fig-alt: "Courbe de densité de l'IMC dans la cohorte, avec une ligne verticale pointillée au seuil d'obésité de 30."
 ggplot(patients, aes(x = imc)) +
   geom_density(fill = "darkorange", alpha = 0.5, na.rm = TRUE) +
   geom_vline(xintercept = 30, linetype = "dashed") +

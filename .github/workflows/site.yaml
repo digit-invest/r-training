@@ -1,0 +1,61 @@
+name: Site de la formation
+
+# Construit le site Quarto à chaque push sur main et sur demande.
+# Le site est toujours disponible en artefact téléchargeable. Il est publié
+# sur GitHub Pages seulement si la variable de dépôt PUBLIER_SITE vaut "true"
+# (Settings > Secrets and variables > Actions > Variables) et que Pages est
+# configuré avec la source « GitHub Actions ».
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["_quarto.yml", "index.qmd", ".github/workflows/site.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Récupérer le dépôt (dépôt en SHA-256, non pris en charge par actions/checkout)
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: quarto-dev/quarto-actions/setup@v2
+      - name: Installer les bibliothèques système
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev
+      - name: Installer les packages
+        run: Rscript -e 'options(Ncpus = 4L); source("installation.R")'
+      - name: Rendre le site (HTML uniquement, les diapositives se rendent localement)
+        run: quarto render --to html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publier:
+    needs: construire
+    if: github.event_name != 'pull_request' && vars.PUBLIER_SITE == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

@@ -211,6 +211,7 @@ coords(roc_obj, "best", best.method = "youden", ret = c("threshold", "sensitivit
 ```
 
 ```{r}
+#| fig-alt: "Courbe ROC du score du test rapide, nettement au-dessus de la diagonale, avec l'aire sous la courbe affichée."
 #| fig-height: 4
 plot(roc_obj, print.auc = TRUE, legacy.axes = TRUE)
 ```

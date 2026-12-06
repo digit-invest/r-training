@@ -87,6 +87,7 @@ bind_rows(
 ```
 
 ```{r}
+#| fig-alt: "Courbe épidémique par tranche de 4 heures après le repas, avec un pic unique, typique d'une source commune ponctuelle."
 #| label: fig-courbe
 #| fig-cap: "Courbe épidémique (tranches de 4 heures)"
 cas |>

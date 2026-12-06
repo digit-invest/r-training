@@ -78,6 +78,7 @@ summary(m_gam)$s.table
 ## Visualiser un GAM
 
 ```{r}
+#| fig-alt: "Région Nord : points des cas hebdomadaires observés et courbes ajustées par le modèle additif, une couleur par saison."
 hebdo |>
   filter(region == "Nord") |>
   mutate(ajuste = predict(m_gam, newdata = pick(everything()), type = "response")) |>

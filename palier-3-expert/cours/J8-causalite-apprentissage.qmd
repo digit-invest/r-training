@@ -1,0 +1,254 @@
+---
+title: "J8 — Inférence causale et apprentissage automatique"
+subtitle: "Palier 3 · Expert · module complémentaire"
+format:
+  revealjs:
+    slide-number: true
+  html:
+    toc: true
+lang: fr
+---
+
+## Expliquer ou prédire ?
+
+| | Inférence causale (matin) | Apprentissage automatique (après-midi) |
+|---|---|---|
+| Question | « Que se passerait-il si l'on supprimait le tabac ? » | « Quel patient risque un événement ? » |
+| Ce qui compte | absence de biais sur **un** coefficient | qualité de la **prédiction** sur de nouvelles données |
+| Choix des variables | schéma causal (DAG) | performance en validation |
+| Danger | ajuster sur un médiateur ou un collisionneur | sur-apprentissage |
+
+Un bon modèle prédictif n'est pas un modèle causal, et inversement.
+
+```{r}
+#| message: false
+library(dplyr)
+library(readr)
+library(ggplot2)
+library(broom)
+patients <- read_csv(here::here("donnees", "patients.csv"), show_col_types = FALSE) |>
+  filter(!is.na(tabac), !is.na(imc)) |>
+  mutate(fumeur = as.integer(tabac == "Actuel"),
+         sexe = factor(sexe), activite_physique = factor(activite_physique))
+```
+
+# Partie 1 — Inférence causale
+
+## Les graphes acycliques orientés (DAG)
+
+On représente ses **hypothèses** sur les liens causaux, puis on en déduit les variables à ajuster.
+
+```{r}
+#| message: false
+library(dagitty)
+dag <- dagitty("dag {
+  tabac -> evenement_cv
+  tabac -> pas -> evenement_cv
+  age -> tabac ; age -> pas ; age -> evenement_cv ; age -> diabete
+  sexe -> tabac ; sexe -> evenement_cv
+  activite -> imc -> diabete -> evenement_cv
+  activite -> tabac
+  imc -> pas
+}")
+exposures(dag) <- "tabac"; outcomes(dag) <- "evenement_cv"
+adjustmentSets(dag, effect = "total")
+```
+
+## Visualiser le DAG
+
+```{r}
+#| fig-alt: "Graphe causal reliant le tabac à l'événement cardiovasculaire, avec les facteurs de confusion à ajuster mis en évidence."
+#| message: false
+library(ggdag)
+ggdag_adjustment_set(tidy_dagitty(dag, seed = 3), shadow = TRUE) +
+  theme_dag() + theme(legend.position = "bottom")
+```
+
+## Trois types de variables
+
+- **Facteur de confusion** (âge, sexe, activité) : cause commune de l'exposition et de l'événement → **ajuster**
+- **Médiateur** (PAS) : sur le chemin tabac → PAS → événement → ne **pas** ajuster pour l'effet total
+- **Collisionneur** (effet commun de deux variables) → ajuster **crée** un biais
+
+`adjustmentSets()` applique ces règles (critère de la porte dérobée).
+
+## G-computation (standardisation)
+
+1. Ajuster un modèle de l'événement avec l'exposition et les facteurs de confusion
+2. Prédire pour **tous** les patients comme s'ils étaient fumeurs, puis comme s'ils ne l'étaient pas
+3. Comparer les deux moyennes : différence et rapport de risques **marginaux**
+
+```{r}
+#| message: false
+library(marginaleffects)
+m <- glm(evenement_cv ~ fumeur + age + sexe + activite_physique, data = patients,
+         family = binomial)
+avg_comparisons(m, variables = "fumeur")                          # différence de risques
+avg_comparisons(m, variables = "fumeur", comparison = "ratio")    # rapport de risques
+```
+
+## Appariement sur le score de propension
+
+```{r}
+#| message: false
+library(MatchIt)
+appariement <- matchit(fumeur ~ age + sexe + activite_physique, data = patients,
+                       method = "nearest", distance = "glm", ratio = 2, caliper = 0.1)
+summary(appariement)$sum.matched[, c("Means Treated", "Means Control", "Std. Mean Diff.")]
+```
+
+```{r}
+apparies <- match.data(appariement)
+glm(evenement_cv ~ fumeur, data = apparies, family = quasibinomial, weights = weights) |>
+  tidy(exponentiate = TRUE, conf.int = TRUE) |> filter(term == "fumeur")
+```
+
+## Pondération et diagnostic d'équilibre
+
+```{r}
+#| message: false
+library(WeightIt)
+library(cobalt)
+w <- weightit(fumeur ~ age + sexe + activite_physique, data = patients,
+              method = "glm", estimand = "ATE", stabilize = TRUE)
+summary(w)$effective.sample.size
+bal.tab(w, stats = c("m", "ks"), thresholds = c(m = 0.1))
+```
+
+## Graphique d'équilibre (love plot)
+
+```{r}
+#| fig-alt: "Graphique d'équilibre : différences moyennes standardisées des covariables avant pondération, certaines au-delà de 0,1, et après pondération, toutes proches de 0."
+love.plot(w, thresholds = c(m = 0.1), abs = TRUE, var.order = "unadjusted",
+          title = "Équilibre des covariables avant et après pondération")
+```
+
+## Estimer l'effet après pondération
+
+```{r}
+library(survival)
+coxph(Surv(delai_suivi_jours, evenement_cv) ~ fumeur, data = patients,
+      weights = w$weights, robust = TRUE) |>
+  tidy(exponentiate = TRUE, conf.int = TRUE)
+```
+
+## Sensibilité à la confusion non mesurée : E-value
+
+Quelle force devrait avoir un facteur de confusion **non mesuré** pour expliquer entièrement l'effet observé ?
+
+```{r}
+#| message: false
+library(EValue)
+evalues.HR(est = 1.6, lo = 1.2, hi = 2.1, rare = FALSE)
+```
+
+Une E-value de 2 signifie qu'il faudrait un facteur associé à la fois à l'exposition et à l'événement par un RR d'au moins 2 (au-delà des variables ajustées) pour annuler l'effet.
+
+# Partie 2 — Apprentissage automatique
+
+## Objectif : un score de risque cardiovasculaire
+
+Prédire l'événement CV à partir des caractéristiques à l'inclusion, et **évaluer honnêtement** la performance.
+
+La démarche `tidymodels` :
+
+1. **Séparer** apprentissage / test
+2. **Préparer** les variables (recette)
+3. **Spécifier** des modèles
+4. **Ajuster les hyperparamètres** par validation croisée
+5. **Évaluer** une seule fois sur le jeu de test
+
+## Séparer et préparer
+
+```{r}
+#| message: false
+library(tidymodels)
+tidymodels_prefer()
+d <- patients |>
+  mutate(evenement = factor(evenement_cv, 0:1, c("non", "oui")),
+         tabac = factor(tabac), region = factor(region)) |>
+  select(evenement, age, sexe, region, imc, pas, cholesterol, diabete, tabac, activite_physique)
+set.seed(2026)
+decoupe <- initial_split(d, prop = 0.75, strata = evenement)
+apprentissage <- training(decoupe); test <- testing(decoupe)
+plis <- vfold_cv(apprentissage, v = 5, strata = evenement)
+
+recette <- recipe(evenement ~ ., data = apprentissage) |>
+  step_impute_median(all_numeric_predictors()) |>
+  step_dummy(all_nominal_predictors()) |>
+  step_normalize(all_numeric_predictors())
+```
+
+## Trois modèles
+
+```{r}
+logistique <- logistic_reg() |> set_engine("glm")
+lasso <- logistic_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet")
+foret <- rand_forest(mtry = tune(), min_n = tune(), trees = 500) |>
+  set_engine("ranger") |> set_mode("classification")
+
+modeles <- workflow_set(preproc = list(base = recette),
+                        models = list(logistique = logistique, lasso = lasso, foret = foret))
+```
+
+## Validation croisée
+
+```{r}
+set.seed(1)
+resultats <- modeles |>
+  workflow_map("tune_grid", resamples = plis, grid = 10,
+               metrics = metric_set(roc_auc, brier_class), verbose = FALSE)
+rank_results(resultats, rank_metric = "roc_auc", select_best = TRUE) |>
+  select(wflow_id, .metric, mean, std_err)
+```
+
+Sur des données tabulaires de taille modeste, la régression logistique fait souvent **aussi bien** qu'une forêt aléatoire.
+
+## Évaluer sur le jeu de test
+
+```{r}
+meilleur <- extract_workflow_set_result(resultats, "base_lasso") |>
+  select_best(metric = "roc_auc")
+final <- resultats |>
+  extract_workflow("base_lasso") |>
+  finalize_workflow(meilleur) |>
+  last_fit(decoupe, metrics = metric_set(roc_auc, brier_class))
+collect_metrics(final)
+```
+
+## Calibration
+
+Un score bien **discriminant** peut être mal **calibré** (probabilités fausses).
+
+```{r}
+#| fig-alt: "Courbe de calibration : proportion observée en fonction du risque prédit par décile, proche de la diagonale."
+collect_predictions(final) |>
+  mutate(decile = ntile(.pred_oui, 10)) |>
+  group_by(decile) |>
+  summarise(predit = mean(.pred_oui), observe = mean(evenement == "oui")) |>
+  ggplot(aes(predit, observe)) +
+  geom_abline(linetype = "dashed") + geom_point(size = 3) + geom_line() +
+  coord_equal(xlim = c(0, 0.7), ylim = c(0, 0.7)) +
+  labs(x = "Risque prédit", y = "Proportion observée", title = "Calibration sur le jeu de test")
+```
+
+## Interpréter un modèle
+
+```{r}
+final |>
+  extract_fit_parsnip() |>
+  tidy() |>
+  filter(term != "(Intercept)", estimate != 0) |>
+  arrange(desc(abs(estimate)))
+```
+
+Pour les modèles « boîte noire » : importance par permutation, valeurs SHAP (`DALEX`, `kernelshap`).
+
+## Points de vigilance
+
+- **Fuite d'information** : toute préparation (imputation, normalisation) doit être apprise sur l'apprentissage seulement → la recette le garantit
+- **Données censurées** : ici, un patient suivi 1 an sans événement est traité comme « non » ; un modèle de survie (`censored`) est plus juste
+- **Validation externe** sur une autre population avant tout usage clinique
+- Déclarer le modèle selon **TRIPOD+AI**
+
+**Exercices** : `exercices/J8-exercices.md`
