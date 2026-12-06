@@ -270,8 +270,8 @@ Les valeurs imputées (rouge) peuvent différer des observées (bleu) : c'est **
 library(survival)
 ajust <- with(imp, coxph(Surv(delai_suivi_jours, evenement_cv) ~ age + sexe + pas +
                            diabete + cholesterol + tabac))
-res_mi <- summary(pool(ajust), conf.int = TRUE, exponentiate = TRUE)
-res_mi[, c("term", "estimate", "2.5 %", "97.5 %")]
+res_mi <- broom::tidy(pool(ajust), conf.int = TRUE, exponentiate = TRUE)
+res_mi[, c("term", "estimate", "conf.low", "conf.high")]
 ```
 
 ## Comparer avec les cas complets
