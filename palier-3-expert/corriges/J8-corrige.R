@@ -10,7 +10,6 @@ library(marginaleffects)
 library(MatchIt)
 library(WeightIt)
 library(cobalt)
-library(EValue)
 library(tidymodels)
 tidymodels_prefer()
 
@@ -54,7 +53,18 @@ hr <- coxph(Surv(delai_suivi_jours, evenement_cv) ~ ap_elevee, data = patients,
             weights = w$weights, robust = TRUE) |>
   tidy(exponentiate = TRUE, conf.int = TRUE)
 hr
-evalues.HR(est = hr$estimate, lo = hr$conf.low, hi = hr$conf.high, rare = FALSE)
+# E-value (VanderWeele et Ding) : HR converti en RR car l'événement n'est pas rare
+evalue_hr <- function(est, lo, hi, rare = FALSE) {
+  vers_rr <- function(hr) if (rare) hr else (1 - 0.5^sqrt(hr)) / (1 - 0.5^sqrt(1 / hr))
+  e <- function(rr) {
+    rr <- ifelse(rr < 1, 1 / rr, rr)
+    rr + sqrt(rr * (rr - 1))
+  }
+  borne <- if (lo <= 1 && hi >= 1) 1 else if (est > 1) lo else hi
+  c(point = e(vers_rr(est)), ic = if (borne == 1) 1 else e(vers_rr(borne)))
+}
+evalue_hr(hr$estimate, hr$conf.low, hr$conf.high)
+# Équivalent avec le package : EValue::evalues.HR(est, lo, hi, rare = FALSE)
 
 app <- matchit(ap_elevee ~ age + sexe, data = patients, method = "nearest", ratio = 2)
 hr_app <- coxph(Surv(delai_suivi_jours, evenement_cv) ~ ap_elevee, data = match.data(app),

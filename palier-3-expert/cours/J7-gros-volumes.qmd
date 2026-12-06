@@ -59,7 +59,7 @@ DuckDB est une base de données **analytique** qui tient dans un seul fichier, s
 
 ```{r}
 library(duckdb)
-library(dbplyr)   # window_order(), window_frame(), sql_render()
+library(dbplyr)   # traduction dplyr -> SQL : show_query(), sql()
 fichier_db <- file.path(tempdir(), "sejours.duckdb")
 con <- dbConnect(duckdb(), dbdir = fichier_db)
 dbWriteTable(con, "sejours", sejours, overwrite = TRUE)
@@ -120,8 +120,7 @@ tbl_sejours |>
 ```{r}
 readmissions <- tbl_sejours |>
   group_by(id_patient) |>
-  window_order(date_entree) |>
-  mutate(prochaine = lead(date_entree)) |>
+  mutate(prochaine = lead(date_entree, order_by = date_entree)) |>
   ungroup() |>
   mutate(rehosp_30j = !is.na(prochaine) & (prochaine - date_entree) <= 30) |>
   group_by(diag_principal) |>
@@ -130,6 +129,8 @@ readmissions <- tbl_sejours |>
   collect()
 head(readmissions)
 ```
+
+`lead(..., order_by = )` devient `LEAD() OVER (PARTITION BY id_patient ORDER BY date_entree)`. Préférez `order_by` à `window_order()` : ce dernier reste attaché à la requête et peut être recopié dans un agrégat ultérieur, ce que DuckDB refuse.
 
 ## Parquet : le format colonnes
 

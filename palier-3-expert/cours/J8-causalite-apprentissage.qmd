@@ -136,13 +136,31 @@ coxph(Surv(delai_suivi_jours, evenement_cv) ~ fumeur, data = patients,
 
 Quelle force devrait avoir un facteur de confusion **non mesuré** pour expliquer entièrement l'effet observé ?
 
+La formule (VanderWeele et Ding, 2017) tient en quelques lignes. Pour un HR avec un événement fréquent, on le convertit d'abord en RR approché :
+
 ```{r}
-#| message: false
+evalue_hr <- function(est, lo, hi, rare = FALSE) {
+  vers_rr <- function(hr) if (rare) hr else (1 - 0.5^sqrt(hr)) / (1 - 0.5^sqrt(1 / hr))
+  e <- function(rr) {
+    rr <- ifelse(rr < 1, 1 / rr, rr)        # effet protecteur : on inverse
+    rr + sqrt(rr * (rr - 1))
+  }
+  # borne de l'IC la plus proche de 1 ; si l'IC contient 1, l'E-value vaut 1
+  borne <- if (lo <= 1 && hi >= 1) 1 else if (est > 1) lo else hi
+  c(point = e(vers_rr(est)), ic = if (borne == 1) 1 else e(vers_rr(borne)))
+}
+evalue_hr(est = 1.6, lo = 1.2, hi = 2.1)
+```
+
+Le package `EValue` fait le même calcul et couvre d'autres mesures (OR, différences de moyennes) :
+
+```{r}
+#| eval: false
 library(EValue)
 evalues.HR(est = 1.6, lo = 1.2, hi = 2.1, rare = FALSE)
 ```
 
-Une E-value de 2 signifie qu'il faudrait un facteur associé à la fois à l'exposition et à l'événement par un RR d'au moins 2 (au-delà des variables ajustées) pour annuler l'effet.
+Une E-value de 2 pour l'estimation ponctuelle signifie qu'il faudrait un facteur associé à la fois à l'exposition et à l'événement par un RR d'au moins 2 (au-delà des variables ajustées) pour annuler l'effet.
 
 # Partie 2 — Apprentissage automatique
 
