@@ -1,0 +1,55 @@
+---
+title: "Bulletin de surveillance des syndromes grippaux"
+subtitle: "Région `r params$region` — saison `r params$saison`, semaine `r params$semaine`"
+date: today
+lang: fr
+format:
+  html:
+    embed-resources: true
+params:
+  region: "Nord"
+  saison: "2024-2025"
+  semaine: 20
+  seuil: 180
+execute:
+  echo: false
+  message: false
+  warning: false
+---
+
+```{r}
+source(here::here("palier-2-intermediaire", "fil-rouge", "corrige", "R", "fonctions.R"))
+d <- preparer_grippe(here::here("donnees", "surveillance_grippe.csv"),
+                     here::here("donnees", "regions.csv"))
+ind <- indicateurs_semaine(d, params$region, params$saison, params$semaine, params$seuil)
+res <- resume_saison(d, params$region, params$saison, params$seuil)
+comp <- comparer_saisons(d, params$region, params$saison)
+f <- function(x, k = 0) format(round(x, k), big.mark = " ", decimal.mark = ",")
+```
+
+## Points clés
+
+- Semaine `r params$semaine` : **`r f(ind$incidence)`** cas pour 100 000 habitants [IC 95 % : `r f(ind$ic_bas)` – `r f(ind$ic_haut)`], `r if (!is.na(ind$variation_pct)) paste0(ifelse(ind$variation_pct >= 0, "+", ""), f(ind$variation_pct), " % par rapport à la semaine précédente") else ""` ; statut : **`r ind$statut`**.
+- Depuis le début de la saison : taux d'attaque cumulé de **`r f(res$taux_attaque)`** pour 100 000, pic en semaine **`r res$semaine_pic`** (`r f(res$incidence_pic)` pour 100 000), **`r res$semaines_epidemiques`** semaines au-dessus du seuil.
+- Par rapport aux saisons précédentes, l'incidence est `r ifelse(comp$ic_bas > 1, "plus élevée", ifelse(comp$ic_haut < 1, "plus faible", "comparable"))` (rapport de taux `r f(comp$rapport_taux, 2)` [`r f(comp$ic_bas, 2)` – `r f(comp$ic_haut, 2)`]).
+
+## Évolution
+
+```{r}
+#| fig-height: 4
+courbe_saison(d, params$region, params$saison, params$seuil)
+```
+
+## Situation dans les régions (semaine `r params$semaine`)
+
+```{r}
+tableau_regions(d, params$saison, params$semaine, params$seuil) |>
+  dplyr::transmute(Région = region, Cas = cas,
+                   `Incidence /100 000 [IC 95 %]` = sprintf("%s [%s – %s]", f(incidence), f(ic_bas), f(ic_haut)),
+                   `Variation (%)` = f(variation_pct), Statut = statut) |>
+  knitr::kable()
+```
+
+## Méthodes
+
+Incidence hebdomadaire = cas déclarés / population × 100 000, IC exact de Poisson. Seuil épidémique : `r params$seuil` cas pour 100 000. Début d'épidémie : première de deux semaines consécutives au-dessus du seuil. Comparaison aux saisons précédentes : régression de quasi-Poisson ajustée sur la semaine de la saison (polynôme de degré 4). *Données simulées à des fins pédagogiques.*

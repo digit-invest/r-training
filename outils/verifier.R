@@ -11,7 +11,7 @@
 racine <- here::here()
 fichiers <- list.files(racine, pattern = "\\.(R|qmd)$", recursive = TRUE, full.names = TRUE)
 fichiers <- fichiers[grepl("palier-|formateur/", fichiers)]
-fichiers <- fichiers[!grepl("/package-episurv/|/app/|/production/", fichiers)]
+fichiers <- fichiers[!grepl("/package-episurv/|/app/|/production/|/produire\\.R$", fichiers)]
 # Arguments facultatifs : motifs pour ne vérifier que certains fichiers
 # (ex. Rscript outils/verifier.R J6 palier-3)
 motifs <- commandArgs(trailingOnly = TRUE)
@@ -44,6 +44,10 @@ extraire_code <- function(qmd) {
   }
   # Supprimer les blocs déjà ajoutés d'un bloc non gardé n'est pas nécessaire :
   # les options #| sont toujours en tête de bloc.
+  # Code en ligne `r ...` (hors blocs), évalué après les blocs
+  hors_blocs <- lignes[!cumsum(grepl("^```", lignes)) %% 2 == 1 & !grepl("^```", lignes)]
+  en_ligne <- unlist(regmatches(hors_blocs, gregexpr("`r [^`]+`", hors_blocs)))
+  code <- c(code, sub("^`r ", "", sub("`$", "", en_ligne)))
   list(params = yaml$params, code = code)
 }
 

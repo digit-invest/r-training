@@ -36,6 +36,11 @@ Le dossier [`donnees/`](donnees/) contient des jeux de données **entièrement s
 | `regions.gpkg` | fond de carte des 5 régions fictives (Lambert-93) |
 | `epidemie_respiratoire.csv` | incidence quotidienne d'une épidémie respiratoire, avec le Rt réel simulé |
 | `surveillance_salmonellose.csv` | 7 années de cas hebdomadaires, avec 6 épidémies injectées à détecter |
+| `enquete_ponderee.csv` | enquête de santé par sondage stratifié en grappes, avec poids |
+| `cas_temoins_apparies.csv` | étude cas-témoins appariée (1 cas pour 3 témoins) sur la légionellose |
+| `test_diagnostique.csv` | test rapide comparé à la PCR chez 400 patients |
+| `formats/` | les mêmes types de données aux formats Excel, CSV Latin-1, Stata, SPSS et SAS |
+| `ouvertes/` | script de téléchargement de données ouvertes réelles (réseau Sentinelles) |
 
 Ils sont régénérés à l'identique par `Rscript donnees/generer_donnees.R` (et `donnees/generer_carte.R` pour le fond de carte).
 

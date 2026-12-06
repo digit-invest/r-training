@@ -1,0 +1,79 @@
+---
+title: "Quiz interactif — Palier 1 : Initiation"
+format:
+  html:
+    embed-resources: true
+    css: ../../outils/quiz.css
+    include-after-body:
+      text: |
+        <script src="../../outils/quiz.js"></script>
+lang: fr
+---
+
+```{r}
+#| include: false
+source(here::here("outils", "quiz.R"))
+```
+
+Choisissez votre réponse : la case devient **verte** si elle est juste, **rouge** sinon. Le quiz fonctionne hors ligne (fichier HTML autonome).
+Version statique avec explications : [quiz-initiation.md](quiz-initiation.md).
+
+**1. Quel opérateur est recommandé pour créer un objet en R ?**
+`r qcm(c("=", bonne = "<-", "==", ":="))`
+
+**2. Que renvoie `c(2, 4, 6)[2]` ?**
+`r qcm(c("2", bonne = "4", "6", "c(2, 4)"))`
+
+**3. Que renvoie `class(c(1, "2", 3))` ?**
+`r qcm(c("numeric", "integer", bonne = "character", "list"))`
+
+**4. Que renvoie `mean(c(10, NA, 20))` ?**
+`r qcm(c("15", "10", bonne = "NA", "une erreur"))`
+
+**5. Comment tester si une valeur est manquante ?**
+`r qcm(c("x == NA", bonne = "is.na(x)", "x = NA", "na(x)"))`
+
+**6. Pourquoi travailler dans un projet RStudio ?**
+`r qcm(c("pour accélérer R", bonne = "pour que les chemins soient relatifs au dossier du projet", "c'est obligatoire pour dplyr", "pour sauvegarder sur internet"))`
+
+**7. Quelle fonction lit un CSV au format français (`;` et virgule décimale) ?**
+`r qcm(c("read_csv()", bonne = "read_csv2()", "read_excel()", "read_tsv()"))`
+
+**8. `install.packages()` s'exécute… ?**
+`r qcm(c("à chaque session", bonne = "une seule fois par ordinateur", "à chaque script", "jamais"))`
+
+**9. Quel verbe dplyr garde certaines lignes ?**
+`r qcm(c("select()", bonne = "filter()", "mutate()", "arrange()"))`
+
+**10. `patients |> group_by(region) |> summarise(n = n())`…**
+`r qcm(c("trie par région", bonne = "compte les patients par région", "supprime la colonne région", "ajoute une colonne n à chaque ligne"))`
+
+**11. Dans `case_when()`, si plusieurs conditions sont vraies :**
+`r qcm(c("erreur", "la dernière l'emporte", bonne = "la première l'emporte", "R fait la moyenne"))`
+
+**12. Quelle jointure garde toutes les lignes de la table de gauche ?**
+`r qcm(c("inner_join()", bonne = "left_join()", "right_join()", "anti_join()"))`
+
+**13. Pour la distribution d'une variable quantitative :**
+`r qcm(c("geom_bar()", bonne = "geom_histogram()", "geom_line()", "geom_col()"))`
+
+**14. Dans `ggplot()`, `aes()` sert à :**
+`r qcm(c("ajouter un thème", bonne = "associer des variables à des propriétés visuelles", "filtrer les données", "exporter"))`
+
+**15. Quelle fonction crée un panneau par modalité ?**
+`r qcm(c(bonne = "facet_wrap()", "group_by()", "split()", "theme()"))`
+
+**16. p = 0,03 lors d'une comparaison de moyennes signifie :**
+`r qcm(c("3 % de chances que H0 soit vraie", bonne = "si H0 était vraie, 3 % de chances d'observer une différence au moins aussi grande", "la différence est cliniquement importante", "l'effet vaut 0,03"))`
+
+**17. Effectif attendu de 2 dans un tableau croisé :**
+`r qcm(c("test t", "khi-deux", bonne = "test exact de Fisher", "corrélation de Pearson"))`
+
+**18. 12 pour 1 000 personnes-années signifie :**
+`r qcm(c("12 % de la population est malade", bonne = "12 nouveaux cas pour 1 000 années de suivi cumulées", "12 cas existants pour 1 000 personnes", "12 décès pour 1 000 cas"))`
+
+**19. Combien vaut `sum(c(TRUE, FALSE, TRUE))` ?**
+`r reponse_libre("2")`
+
+**20. Quel package produit une « Table 1 » en une fonction (`tbl_summary()`) ?**
+`r reponse_libre("gtsummary")`

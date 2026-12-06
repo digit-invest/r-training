@@ -26,7 +26,11 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 | **J4** Visualiser avec ggplot2 | Grammaire des graphiques ; histogrammes, boîtes à moustaches, barres, nuages de points, courbes ; facettes ; thèmes et titres ; exporter avec `ggsave()` | Graphiques de la cohorte ; courbe de surveillance de la grippe | [Cours J4](palier-1-initiation/cours/J4-ggplot2.qmd) · [Exercices J4](palier-1-initiation/exercices/J4-exercices.md) |
 | **J5** Décrire et tester | Statistiques descriptives ; tableaux de contingence ; intervalles de confiance ; test t, Wilcoxon, χ², Fisher, corrélation ; bien lire une p-value ; tableaux de publication avec `gtsummary` et export Word | **Projet** : rapport descriptif de la cohorte ; **quiz** de fin de semaine | [Cours J5](palier-1-initiation/cours/J5-statistiques.qmd) · [Projet](palier-1-initiation/projet/projet-initiation.md) · [Quiz](palier-1-initiation/quiz/quiz-initiation.md) |
 
-**Évaluation** : quiz (20 questions, seuil de réussite 70 %) et projet rendu sous forme de script commenté.
+| **J2 bis** *(atelier complémentaire, 1 h 30)* Fichiers du monde réel | Excel avec lignes de titre, CSV « à la française » en Latin-1, fichiers SAS / Stata / SPSS étiquetés ; données ouvertes réelles (réseau Sentinelles via data.gouv.fr) | | [Cours J2 bis](palier-1-initiation/cours/J2bis-import-formats.qmd) · [Exercices](palier-1-initiation/exercices/J2bis-exercices.md) |
+
+**Aide-mémoire** : une [fiche par jour](palier-1-initiation/memos/) et un [glossaire français-anglais](palier-1-initiation/memos/glossaire.md).
+
+**Évaluation** : quiz (20 questions, seuil de réussite 70 %), disponible aussi en [version interactive auto-corrigée](palier-1-initiation/quiz/quiz-initiation-interactif.qmd), et projet rendu sous forme de script commenté.
 
 ---
 
@@ -43,6 +47,10 @@ Les exemples s'appuient sur des données simulées de santé publique et d'épid
 | **J5** Rapports reproductibles | Quarto / R Markdown ; blocs de code et options ; tableaux avec `knitr::kable()` ; paramètres ; bonnes pratiques d'organisation de projet | **Projet** : rapport d'investigation d'épidémie ; **quiz** | [Cours J5](palier-2-intermediaire/cours/J5-rapports.qmd) · [Projet](palier-2-intermediaire/projet/projet-intermediaire.md) · [Quiz](palier-2-intermediaire/quiz/quiz-intermediaire.md) |
 
 | **J6** *(module complémentaire)* Cartographie et données manquantes | Données géographiques avec `sf` ; cartes choroplèthes et symboles proportionnels ; discrétisation ; pièges (petits effectifs, secret statistique) | Mécanismes MCAR / MAR / MNAR ; imputation multiple avec `mice` ; règles de Rubin ; comparaison aux cas complets | [Cours J6](palier-2-intermediaire/cours/J6-cartographie-donnees-manquantes.qmd) · [Exercices J6](palier-2-intermediaire/exercices/J6-exercices.md) |
+
+| **J7** *(module complémentaire)* Enquêtes, cas-témoins, tests diagnostiques | Enquêtes avec plan de sondage (`survey`) ; RR ajustés par log-binomiale et Poisson robuste ; cas-témoins appariés (`clogit`) | Sensibilité, spécificité, valeurs prédictives, courbe ROC (`epiR`, `pROC`) ; taille d'échantillon (`pwr`) | [Cours J7](palier-2-intermediaire/cours/J7-methodes-complementaires.qmd) · [Exercices J7](palier-2-intermediaire/exercices/J7-exercices.md) |
+
+**Fil rouge (optionnel)** : un [bulletin de surveillance automatisé](palier-2-intermediaire/fil-rouge/) construit brique par brique du J1 au J5.
 
 **Évaluation** : quiz (20 questions, seuil 70 %) et rapport Quarto reproductible.
 
