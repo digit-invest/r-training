@@ -9,7 +9,7 @@ format:
 lang: fr
 ---
 
-## Objectifs de la journée
+## Objectifs de la journée {.smaller}
 
 **Matin : dynamique de transmission**
 

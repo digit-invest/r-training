@@ -9,6 +9,7 @@
 .quarto/
 *_cache/
 _site/
+_diapositives/
 _freeze/
 resultats/
 figures/

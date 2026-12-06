@@ -11,6 +11,10 @@
 racine <- here::here()
 fichiers <- list.files(racine, pattern = "\\.(R|qmd)$", recursive = TRUE, full.names = TRUE)
 fichiers <- fichiers[grepl("palier-|formateur/", fichiers)]
+# scripts/ contient des récapitulatifs générés à partir des cours et corrigés,
+# déjà vérifiés ici à la source (leur fraîcheur est contrôlée par
+# outils/recapituler_scripts.R --verifier)
+fichiers <- fichiers[!startsWith(fichiers, file.path(racine, "scripts", ""))]
 fichiers <- fichiers[!grepl("/package-episurv/|/app/|/production/|/produire\\.R$", fichiers)]
 # Arguments facultatifs : motifs pour ne vérifier que certains fichiers
 # (ex. Rscript outils/verifier.R J6 palier-3)

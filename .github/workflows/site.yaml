@@ -10,7 +10,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["_quarto.yml", "index.qmd", ".github/workflows/site.yaml"]
+    paths: ["_quarto.yml", "_quarto-diapositives.yml", "index.qmd", "supports.qmd", "outils/diapositives/**", "outils/rendre_diapositives.R", "outils/recapituler_scripts.R", ".github/workflows/site.yaml"]
   workflow_dispatch:
 
 permissions:
@@ -43,8 +43,14 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libudunits2-dev libgdal-dev libgeos-dev libproj-dev libglpk-dev
       - name: Installer les packages
         run: Rscript -e 'options(Ncpus = 4L); source("installation.R")'
-      - name: Rendre le site (HTML uniquement, les diapositives se rendent localement)
+      - name: Régénérer les scripts récapitulatifs par jour
+        run: Rscript outils/recapituler_scripts.R
+      - name: Rendre le site (pages HTML)
         run: quarto render --to html
+      - name: Rendre les diapositives (style sobre commun) et les ajouter au site
+        run: |
+          Rscript outils/rendre_diapositives.R
+          cp -r _diapositives _site/diapositives
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

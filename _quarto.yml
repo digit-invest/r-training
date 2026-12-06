@@ -9,6 +9,7 @@ project:
   render:
     - index.qmd
     - PROGRAMME.md
+    - supports.qmd
     - palier-1-initiation/cours/*.qmd
     - palier-1-initiation/exercices/*.md
     - palier-1-initiation/memos/*.md
@@ -28,6 +29,8 @@ project:
     - outils/quiz.js
     - outils/quiz.css
     - donnees/*.csv
+    # scripts récapitulatifs par jour (générés par outils/recapituler_scripts.R)
+    - "scripts/*/*.R"
 
 website:
   title: "Formation R en santé publique"
@@ -41,6 +44,8 @@ website:
         text: Accueil
       - href: PROGRAMME.md
         text: Programme
+      - href: supports.qmd
+        text: Diapositives et scripts
       - text: "Palier 1"
         href: palier-1-initiation/cours/J0-installation.qmd
       - text: "Palier 2"

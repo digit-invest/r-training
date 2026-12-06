@@ -1,0 +1,39 @@
+# Profil « diapositives » : thème sobre commun (outils/diapositives/sobre.scss)
+# et dossier de sortie _diapositives/ pour les cours rendus en revealjs.
+#
+#   Toutes les diapositives :  Rscript outils/rendre_diapositives.R
+#   Un seul jour            :  Rscript outils/rendre_diapositives.R palier-1 J3
+#   ou directement          :  quarto render palier-1-initiation/cours/J3-dplyr.qmd --profile diapositives --to revealjs
+#
+# Le workflow du site copie _diapositives/ dans _site/diapositives/.
+
+project:
+  # pas de navigation de site dans les diapositives
+  type: default
+  output-dir: _diapositives
+
+format:
+  revealjs:
+    theme: [default, outils/diapositives/sobre.scss]
+    slide-number: c/t
+    hash: true
+    scrollable: true
+    width: 1280
+    height: 720
+    margin: 0.06
+    transition: none
+    background-transition: none
+    controls-layout: bottom-right
+    menu: true
+    code-line-numbers: false
+    code-copy: hover
+    fig-width: 8
+    fig-height: 4.5
+    fig-dpi: 150
+    embed-resources: false
+
+execute:
+  # revealjs masque le code par défaut : on l'affiche, c'est un cours de R
+  echo: true
+  warning: false
+  message: false

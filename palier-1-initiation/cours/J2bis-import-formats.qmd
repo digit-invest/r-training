@@ -60,7 +60,7 @@ summary(urg$passages_bronchiolite)
 Une date Excel lue comme un nombre (45567) se convertit avec `as.Date(x, origin = "1899-12-30")`.
 :::
 
-## CSV à la française
+## CSV à la française {.smaller}
 
 ```{r}
 #| error: true
