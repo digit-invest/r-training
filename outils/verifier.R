@@ -1,14 +1,23 @@
 # Vérifie que tout le code de la formation s'exécute sans erreur.
-# Usage (depuis la racine du dépôt) : Rscript outils/verifier.R
+# Usage (depuis la racine du dépôt) : Rscript outils/verifier.R [motif ...]
 # - exécute chaque script .R des dossiers corriges/ et projet/ ;
 # - extrait le code des fichiers .qmd (cours, corrigés, projets) et l'exécute,
 #   en fournissant les `params` déclarés dans l'en-tête et en ignorant les
 #   blocs marqués `eval: false` ou `error: true`.
+# Un fichier qui utilise un package non installé est signalé « IGNORÉ » et
+# n'est pas compté en échec, sauf si la variable d'environnement
+# VERIFIER_STRICT vaut "true" (c'est le cas dans l'intégration continue).
 
 racine <- here::here()
 fichiers <- list.files(racine, pattern = "\\.(R|qmd)$", recursive = TRUE, full.names = TRUE)
-fichiers <- fichiers[grepl("palier-", fichiers)]
-fichiers <- fichiers[!grepl("/package-episurv/|/app/", fichiers)]
+fichiers <- fichiers[grepl("palier-|formateur/", fichiers)]
+fichiers <- fichiers[!grepl("/package-episurv/|/app/|/production/", fichiers)]
+# Arguments facultatifs : motifs pour ne vérifier que certains fichiers
+# (ex. Rscript outils/verifier.R J6 palier-3)
+motifs <- commandArgs(trailingOnly = TRUE)
+if (length(motifs) > 0) {
+  fichiers <- fichiers[Reduce(`|`, lapply(motifs, grepl, x = fichiers, fixed = TRUE))]
+}
 
 extraire_code <- function(qmd) {
   lignes <- readLines(qmd, warn = FALSE)
@@ -38,7 +47,38 @@ extraire_code <- function(qmd) {
   list(params = yaml$params, code = code)
 }
 
+packages_utilises <- function(code) {
+  # Analyse syntaxique : ignore les commentaires et le contenu des chaînes
+  pd <- tryCatch(utils::getParseData(parse(text = code, keep.source = TRUE)),
+                 error = function(e) NULL)
+  if (is.null(pd)) return(character())
+  pd <- pd[pd$terminal, ]
+  pkgs <- pd$text[pd$token == "SYMBOL_PACKAGE"]
+  appels <- which(pd$token == "SYMBOL_FUNCTION_CALL" &
+                    pd$text %in% c("library", "require", "requireNamespace"))
+  for (i in appels) {
+    suivant <- pd[(i + 1):min(nrow(pd), i + 3), ]
+    arg <- suivant[suivant$token %in% c("SYMBOL", "STR_CONST"), "text"][1]
+    if (!is.na(arg)) pkgs <- c(pkgs, gsub("[\"']", "", arg))
+  }
+  unique(setdiff(pkgs, c("base", "stats", "utils", "graphics", "grDevices", "methods",
+                         "tools", "parallel")))
+}
+code_a_executer <- function(f) {
+  if (grepl("\\.qmd$", f)) extraire_code(f)$code else readLines(f, warn = FALSE)
+}
+strict <- identical(Sys.getenv("VERIFIER_STRICT"), "true")
+ignores <- character()
+
 resultats <- vapply(fichiers, function(f) {
+  manquants <- Filter(function(p) !requireNamespace(p, quietly = TRUE),
+                      packages_utilises(code_a_executer(f)))
+  if (length(manquants) > 0 && !strict) {
+    message("IGNORÉ ", sub(paste0(racine, "/"), "", f), " (packages manquants : ",
+            paste(manquants, collapse = ", "), ")")
+    ignores <<- c(ignores, f)
+    return(TRUE)
+  }
   env <- new.env(parent = globalenv())
   ok <- tryCatch({
     grDevices::pdf(NULL)
@@ -58,5 +98,6 @@ resultats <- vapply(fichiers, function(f) {
   ok
 }, logical(1))
 
-cat(sprintf("\n%d fichiers vérifiés, %d en échec.\n", length(resultats), sum(!resultats)))
+cat(sprintf("\n%d fichiers vérifiés, %d en échec, %d ignorés.\n",
+            length(resultats) - length(ignores), sum(!resultats), length(ignores)))
 if (any(!resultats)) quit(status = 1)

@@ -34,6 +34,9 @@ Au moins trois graphiques soignés et exportés, par exemple :
 - PAS en fonction de l'âge ;
 - taux d'incidence par classe d'âge et statut tabagique.
 
+### Bonus
+- Reproduisez le tableau descriptif de la partie 2 avec `gtsummary` et exportez-le au format Word (voir l'exercice 6 du J5).
+
 ## Grille d'évaluation
 
 | Critère | Points |

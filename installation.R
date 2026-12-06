@@ -1,12 +1,13 @@
 # Installation des packages utilisés dans la formation
 # À exécuter une fois : source("installation.R")
 
-palier1 <- c("here", "readr", "dplyr", "ggplot2", "tidyr")
+palier1 <- c("here", "readr", "dplyr", "ggplot2", "tidyr", "gtsummary", "flextable")
 palier2 <- c("stringr", "lubridate", "purrr", "broom", "survival", "knitr",
-             "rmarkdown", "quarto", "forcats", "flextable")
+             "rmarkdown", "quarto", "forcats", "sf", "classInt", "patchwork", "mice", "leaflet")
 palier3 <- c("rlang", "R6", "bench", "data.table", "future", "furrr", "Rcpp",
              "MASS", "lme4", "mgcv", "shiny", "bslib", "targets",
-             "devtools", "usethis", "roxygen2", "testthat", "covr", "renv", "yaml")
+             "devtools", "usethis", "roxygen2", "testthat", "covr", "renv", "yaml",
+             "EpiEstim", "deSolve", "surveillance")
 
 a_installer <- setdiff(c(palier1, palier2, palier3), rownames(installed.packages()))
 if (length(a_installer) > 0) install.packages(a_installer)
