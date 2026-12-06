@@ -69,4 +69,4 @@ Ces vérifications tournent sur GitHub à chaque modification (onglet *Actions*)
 
 ## Licence
 
-Contenus pédagogiques sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr), code sous licence MIT.
+Contenus pédagogiques sous licence [CC BY-SA 4.0](LICENSE-CONTENUS.md), code sous licence [MIT](LICENSE). Les données sont simulées et libres de toute restriction.
