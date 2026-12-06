@@ -22,3 +22,5 @@ palier-3-expert/production/_targets/
 palier-3-expert/production/sorties/
 
 **/*.quarto_ipynb
+
+/.quarto/

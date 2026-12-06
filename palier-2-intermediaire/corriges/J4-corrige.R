@@ -45,7 +45,8 @@ standard <- strates |>
 standard
 
 # Exercice 3 ------------------------------------------------------------------
-epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE) |>
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character())) |>
   mutate(debut = ymd_hm(date_heure_debut, tz = "Europe/Paris"),
          incubation_h = as.numeric(difftime(debut, ymd_hm("2025-06-14 12:30",
                                                           tz = "Europe/Paris"),

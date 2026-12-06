@@ -58,8 +58,9 @@ taux_age |>
 ## Courbe épidémique
 
 ```{r}
-#| fig-alt: "Courbe épidémique en histogramme : nombre de cas par tranche de 6 heures après le repas, avec un pic unique environ 30 heures après."
-epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE) |>
+#| fig-alt: "Courbe épidémique en histogramme : nombre de cas par tranche de 6 heures après le repas, avec un pic unique qui s'étend de 18 à 42 heures environ après le repas, puis une décroissance."
+epi <- read_csv(here::here("donnees", "epidemie_gastro.csv"), show_col_types = FALSE,
+                col_types = readr::cols(date_heure_debut = readr::col_character())) |>
   mutate(debut = ymd_hm(date_heure_debut))
 
 epi |>
