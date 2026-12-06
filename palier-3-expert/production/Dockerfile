@@ -8,6 +8,10 @@ FROM rocker/r-ver:4.4.2
 # Bibliothèques système (gérées par rocker) et Quarto pour le bulletin
 RUN /rocker_scripts/install_quarto.sh
 
+# Bibliothèque système requise par le package sodium (dépendance de plumber)
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libsodium-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 # Packages : versions figées par le dépôt binaire daté de Posit (équivalent
 # simple d'un renv.lock ; voir README pour la variante renv)
 ENV CRAN=https://packagemanager.posit.co/cran/__linux__/jammy/2025-06-01

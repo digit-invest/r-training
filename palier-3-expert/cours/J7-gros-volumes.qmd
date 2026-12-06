@@ -59,6 +59,7 @@ DuckDB est une base de données **analytique** qui tient dans un seul fichier, s
 
 ```{r}
 library(duckdb)
+library(dbplyr)   # window_order(), window_frame(), sql_render()
 fichier_db <- file.path(tempdir(), "sejours.duckdb")
 con <- dbConnect(duckdb(), dbdir = fichier_db)
 dbWriteTable(con, "sejours", sejours, overwrite = TRUE)

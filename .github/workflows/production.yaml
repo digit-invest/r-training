@@ -65,7 +65,8 @@ jobs:
         run: docker build -f palier-3-expert/production/Dockerfile -t surveillance .
       - name: Tester l'API dans le conteneur
         run: |
+          trap 'echo "--- journal du conteneur ---"; docker logs api' EXIT
           docker run -d -p 8000:8000 --name api surveillance
           for i in $(seq 1 30); do curl -fs http://localhost:8000/sante && break; sleep 2; done
           curl -fs "http://localhost:8000/taux?cas=342&pt=1250000"
-          docker logs api
+          curl -fs "http://localhost:8000/risque-relatif?a=62&b=11&c=31&d=136"

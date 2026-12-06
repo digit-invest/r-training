@@ -4,6 +4,7 @@ library(dplyr)
 library(data.table)
 library(DBI)
 library(duckdb)
+library(dbplyr)   # window_order(), window_frame(), sql_render()
 library(arrow)
 
 # Simulation (identique au cours, en plus petit pour aller vite)

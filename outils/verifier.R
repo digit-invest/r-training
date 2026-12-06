@@ -84,19 +84,29 @@ resultats <- vapply(fichiers, function(f) {
     return(TRUE)
   }
   env <- new.env(parent = globalenv())
+  courante <- NULL   # expression en cours, pour situer une erreur
   ok <- tryCatch({
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off(), add = TRUE)
     if (grepl("\\.qmd$", f)) {
       x <- extraire_code(f)
       env$params <- x$params
-      eval(parse(text = x$code), envir = env)
+      exprs <- parse(text = x$code, keep.source = TRUE)
     } else {
-      sys.source(f, envir = env)
+      exprs <- parse(f, keep.source = TRUE, encoding = "UTF-8")
+    }
+    for (i in seq_along(exprs)) {
+      courante <- exprs[i]
+      eval(exprs[[i]], envir = env)
     }
     TRUE
   }, error = function(e) {
-    message("ÉCHEC ", sub(paste0(racine, "/"), "", f), " : ", conditionMessage(e))
+    ou <- ""
+    if (!is.null(courante)) {
+      txt <- as.character(attr(courante, "srcref")[[1]])
+      ou <- paste0("\n    dans : ", substr(paste(trimws(txt), collapse = " "), 1, 160))
+    }
+    message("ÉCHEC ", sub(paste0(racine, "/"), "", f), " : ", conditionMessage(e), ou)
     FALSE
   })
   ok
