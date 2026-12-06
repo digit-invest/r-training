@@ -6,6 +6,7 @@
 *_files/
 *.html
 !palier-*/**/www/*.html
+!flyers/*.html
 .quarto/
 *_cache/
 _site/

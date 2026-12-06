@@ -1,0 +1,249 @@
+/* Flyers de la formation R : style sobre commun (mêmes choix que les diapositives,
+   voir outils/diapositives/sobre.scss). Format A4 portrait, prêt à imprimer.
+
+   Pour remplir les informations pratiques, chercher la classe « a-completer »
+   dans les fichiers HTML, remplacer le texte entre crochets, puis supprimer
+   la classe (sinon le surlignage jaune reste visible à l'impression). */
+
+@font-face { font-family: "Source Sans 3"; src: url("polices/SourceSans3-Regular.otf"); font-weight: 400; }
+@font-face { font-family: "Source Sans 3"; src: url("polices/SourceSans3-It.otf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Source Sans 3"; src: url("polices/SourceSans3-Semibold.otf"); font-weight: 600; }
+@font-face { font-family: "Source Sans 3"; src: url("polices/SourceSans3-Bold.otf"); font-weight: 700; }
+
+:root {
+  --encre: #222222;
+  --titre: #1a1a1a;
+  --discret: #6b6b6b;
+  --filet: #d9d9d4;
+  --fond-code: #f6f6f4;
+  --accent: #1f5f8b;
+  --code: #8a3b12;
+  /* une nuance de l'accent par palier, du plus clair au plus foncé */
+  --palier-1: #5b93ba;
+  --palier-2: #1f5f8b;
+  --palier-3: #123a56;
+}
+
+@page { size: A4; margin: 0; }
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--encre);
+  font-size: 10.5pt;
+  line-height: 1.38;
+  background: #e9e9e6;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page {
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 14mm 16mm 11mm 16mm;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+@media print {
+  body { background: #ffffff; }
+  .page { margin: 0; }
+}
+
+/* ---------- En-tête ---------- */
+
+.entete {
+  border-left: 6px solid var(--accent);
+  padding: 1mm 0 1mm 7mm;
+  margin-bottom: 7mm;
+}
+.surtitre {
+  font-size: 10pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 2mm 0;
+}
+h1 {
+  font-size: 28pt;
+  line-height: 1.08;
+  font-weight: 600;
+  color: var(--titre);
+  margin: 0 0 3mm 0;
+}
+.sous-titre {
+  font-size: 14pt;
+  color: var(--discret);
+  margin: 0;
+}
+
+h2 {
+  font-size: 13pt;
+  font-weight: 600;
+  color: var(--titre);
+  margin: 0 0 3mm 0;
+  padding-bottom: 1.5mm;
+  border-bottom: 1px solid var(--filet);
+}
+h3 {
+  font-size: 11.5pt;
+  font-weight: 600;
+  color: var(--titre);
+  margin: 0 0 1.5mm 0;
+}
+p { margin: 0 0 2mm 0; }
+ul { margin: 0; padding-left: 4.5mm; }
+li { margin-bottom: 1mm; }
+code {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-size: 0.88em;
+  color: var(--code);
+}
+.discret { color: var(--discret); }
+.petit { font-size: 9pt; }
+
+section { margin-bottom: 6mm; }
+
+/* ---------- Bandeau d'introduction avec figure ---------- */
+
+.intro {
+  display: grid;
+  grid-template-columns: 1fr 62mm;
+  gap: 8mm;
+  align-items: end;
+}
+.intro p { font-size: 11pt; }
+.figure { margin: 0; }
+.courbe { width: 100%; height: auto; display: block; }
+.courbe rect { fill: var(--accent); }
+.courbe line { stroke: var(--encre); stroke-width: 0.8; }
+.figure figcaption { font-size: 8pt; color: var(--discret); margin-top: 1.5mm; line-height: 1.25; }
+
+/* ---------- Les trois paliers (flyer général) ---------- */
+
+.paliers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5mm;
+}
+.palier {
+  border-top: 4px solid var(--accent);
+  background: var(--fond-code);
+  padding: 4mm 4mm 3.5mm 4mm;
+}
+.palier.p1 { border-top-color: var(--palier-1); }
+.palier.p2 { border-top-color: var(--palier-2); }
+.palier.p3 { border-top-color: var(--palier-3); }
+.palier .numero {
+  font-size: 9pt;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--discret);
+  margin-bottom: 0.5mm;
+}
+.palier h3 { font-size: 15pt; margin-bottom: 2.5mm; }
+.palier dl { margin: 0; font-size: 9.5pt; }
+.palier dt { font-weight: 600; color: var(--titre); margin-top: 1.4mm; }
+.palier dd { margin: 0; }
+
+/* ---------- Points clés ---------- */
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5mm;
+}
+.point .chiffre {
+  font-size: 22pt;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent);
+  margin-bottom: 1.5mm;
+}
+.point p { font-size: 9.5pt; margin: 0; }
+
+/* ---------- Programme jour par jour (flyers de palier) ---------- */
+
+.programme { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+.programme th, .programme td {
+  text-align: left;
+  vertical-align: top;
+  padding: 1.8mm 2mm 1.8mm 0;
+  border-bottom: 1px solid var(--filet);
+}
+.programme th { font-weight: 600; width: 11mm; color: var(--accent); }
+.programme td strong { color: var(--titre); font-weight: 600; }
+.programme tr:last-child th, .programme tr:last-child td { border-bottom: none; }
+
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8mm;
+}
+
+/* ---------- Informations pratiques ---------- */
+
+.pratique {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 30mm;
+  gap: 8mm;
+  align-items: end;
+  border-top: 2px solid var(--titre);
+  padding-top: 5mm;
+  margin-bottom: 0;
+}
+.infos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3mm 8mm;
+  margin: 0;
+}
+.infos div { margin: 0; }
+.infos dt {
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--discret);
+}
+.infos dd { margin: 0; font-size: 11pt; font-weight: 600; color: var(--titre); }
+.qr { text-align: center; }
+.qr img { width: 30mm; height: 30mm; display: block; }
+.qr span { display: block; font-size: 7.5pt; color: var(--discret); margin-top: 1.5mm; line-height: 1.2; }
+
+.pied {
+  font-size: 8.5pt;
+  color: var(--discret);
+  margin-top: 4mm;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- Emplacements à compléter ---------- */
+
+.a-completer {
+  background: #fff1b8;
+  outline: 1px dashed #a07d00;
+  outline-offset: 0.4mm;
+  color: #5c4700;
+  font-weight: 600;
+}
+
+/* Couleur du filet d'en-tête selon le palier */
+.palier-1 .entete { border-left-color: var(--palier-1); }
+.palier-2 .entete { border-left-color: var(--palier-2); }
+.palier-3 .entete { border-left-color: var(--palier-3); }
+.palier-1 .surtitre { color: var(--palier-1); }
+.palier-3 .surtitre { color: var(--palier-3); }
+.deux-colonnes h3 { margin-top: 3mm; }
+.deux-colonnes p:last-child { margin-bottom: 0; }
